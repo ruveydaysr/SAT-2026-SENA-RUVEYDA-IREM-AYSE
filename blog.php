@@ -927,13 +927,6 @@ foreach ($yazilar as $yazi_id => $yazi) {
             background: #284b32;
         }
 
-        footer {
-            padding: 25px;
-            border-top: 1px solid #dedccd;
-            color: #687361;
-            font-size: 12px;
-            text-align: center;
-        }
 
         @media (max-width: 1100px) {
             .ust-sag {
@@ -1000,6 +993,7 @@ foreach ($yazilar as $yazi_id => $yazi) {
         }
     </style>
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
+<link rel="stylesheet" href="site-alt.css?v=20261104-1">
 </head>
 
 <body>
@@ -1247,13 +1241,7 @@ foreach ($yazilar as $yazi_id => $yazi) {
     <?php endif; ?>
 </main>
 
-<footer>
-    © <?= date("Y") ?> Aris Pati Yuvası ·
-    <?= blog_ceviri(
-        "Her can dostuna bir yuva.",
-        "A loving home for every pet."
-    ) ?>
-</footer>
+<?php require __DIR__ . "/site-alt.php"; ?>
 
 </body>
 </html>

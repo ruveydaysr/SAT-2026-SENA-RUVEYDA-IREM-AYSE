@@ -595,7 +595,7 @@ $durum_siniflari = [
 
                     <p>
                         <strong><?= admin_h(admin_t("Yaş:")) ?></strong>
-                        <?= guvenli($ilan["yas"] ?? "") ?>
+                        <?= guvenli((int) ($ilan["yas"] ?? 0) === 10 ? "10+" : ($ilan["yas"] ?? "")) ?>
                     </p>
 
                     <p>
@@ -630,7 +630,7 @@ $durum_siniflari = [
 
                 <div class="islem-alani">
                     <a
-                        href="../ilan-detay.php?id=<?= $ilan_id ?>"
+                        href="../ilan-detay.php?gorunum=yonetim&amp;id=<?= $ilan_id ?>"
                         class="incele-buton"
                         target="_blank"
                         rel="noopener noreferrer"

@@ -19,6 +19,7 @@ $alt_yazi = static function ($tr, $en) use ($alt_en) {
             <h2><?= $alt_yazi('Kurumsal', 'About Us') ?></h2>
             <a href="hakkimizda.php"><?= $alt_yazi('Hakkımızda', 'Our Story') ?></a>
             <a href="iletisim.php"><?= $alt_yazi('İletişim', 'Contact') ?></a>
+            <a href="kvkk.php"><?= $alt_yazi('KVKK Aydınlatma Metni', 'Personal Data Notice') ?></a>
         </nav>
         <nav aria-label="<?= $alt_yazi('Sahiplenme', 'Adoption') ?>">
             <h2><?= $alt_yazi('Sahiplenme', 'Adoption') ?></h2>
@@ -32,6 +33,7 @@ $alt_yazi = static function ($tr, $en) use ($alt_en) {
             <a href="blog.php"><?= $alt_yazi('Blog ve Bakım Bilgileri', 'Blog and Pet Care') ?></a>
             <a href="profil.php"><?= $alt_yazi('Hesabım', 'My Account') ?></a>
             <a href="mesajlar.php"><?= $alt_yazi('Mesajlarım', 'My Messages') ?></a>
+            <a href="profil.php?bolum=hesap#hesabi-sil"><?= $alt_yazi('Hesap Silme', 'Delete Account') ?></a>
             <a href="iletisim.php"><?= $alt_yazi('Yardım ve Destek', 'Help and Support') ?></a>
         </nav>
     </div>

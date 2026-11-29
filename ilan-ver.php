@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once __DIR__ . "/site-ust-ayar.php";
+require_once __DIR__ . "/ilan-hayvan-adi.php";
 
 /* Dil tercihi */
 $istenen_dil = $_SERVER["REQUEST_METHOD"] === "POST"
@@ -216,15 +217,17 @@ if ($uye_girisi) {
                 "Sayfayı yenileyip tekrar deneyiniz.",
                 "Please refresh the page and try again."
             );
+        } elseif ($yas === false || $yas === null || $yas < 0 || $yas > 10) {
+            $mesaj = ceviri("Listeden geçerli bir yaş seçiniz.", "Select a valid age from the list.");
+        } elseif (!ilan_hayvan_adi_gecerli($hayvan_adi)) {
+            $mesaj = ceviri(
+                "Hayvan adı en fazla 50 karakter olmalı ve yalnızca harf ile boşluk içermelidir.",
+                "Enter an animal name of up to 50 characters using only letters and spaces."
+            );
         } elseif (
             $ilan_basligi === ""
             || mb_strlen($ilan_basligi, "UTF-8") > 150
-            || $hayvan_adi === ""
-            || mb_strlen($hayvan_adi, "UTF-8") > 50
             || !in_array($tur, $turler, true)
-            || $yas === false
-            || $yas === null
-            || $yas < 0
             || !in_array($cinsiyet, ["Dişi", "Erkek"], true)
             || !in_array($sehir, $sehirler, true)
             || empty($secilen_ozellikler)
@@ -1119,6 +1122,8 @@ $dosya_yok_yazisi = ceviri("Dosya seçilmedi", "No file selected");
                             type="text"
                             id="hayvan_adi"
                             name="hayvan_adi"
+                            pattern="\p{L}[\p{L}\p{M} ]*"
+                            title="<?= guvenli(ceviri("Yalnızca harf ve boşluk kullanın.", "Use only letters and spaces.")) ?>"
                             placeholder="<?= guvenli(ceviri(
                                 "Örn. Boncuk",
                                 "e.g. Boncuk"
@@ -1162,27 +1167,22 @@ $dosya_yok_yazisi = ceviri("Dosya seçilmedi", "No file selected");
                             )) ?>
                         </label>
 
-                        <input
-                            type="number"
-                            id="yas"
-                            name="yas"
-                            min="0"
-                            step="1"
-                            placeholder="<?= guvenli(ceviri(
-                                "Yaşını giriniz",
-                                "Enter age in years"
-                            )) ?>"
-                            value="<?= guvenli(form_degeri("yas")) ?>"
-                            aria-describedby="yas-yardim"
-                            required
-                        >
+                        <select id="yas" name="yas" required>
+                            <?php $secili_yas = form_degeri("yas"); ?>
+                            <option value=""><?= guvenli(ceviri("Yaş seçiniz", "Select age")) ?></option>
+                            <?php for ($secenek = 0; $secenek <= 10; $secenek++): ?>
+                                <option value="<?= $secenek ?>" <?= $secili_yas === (string) $secenek ? "selected" : "" ?>>
+                                    <?php if ($secenek === 0): ?>
+                                        <?= guvenli(ceviri("1 yaşından küçük", "Under 1 year old")) ?>
+                                    <?php elseif ($secenek === 10): ?>
+                                        <?= guvenli(ceviri("10 yaş ve üzeri", "10 years and older")) ?>
+                                    <?php else: ?>
+                                        <?= $secenek ?> <?= guvenli(ceviri("yaş", "years")) ?>
+                                    <?php endif; ?>
+                                </option>
+                            <?php endfor; ?>
+                        </select>
 
-                        <small id="yas-yardim">
-                            <?= guvenli(ceviri(
-                                "Yaşı yıl olarak yazınız. Bir yaşından küçükse 0 giriniz.",
-                                "Enter age in years. Enter 0 if under one year old."
-                            )) ?>
-                        </small>
                     </div>
 
                     <div class="ilan-grup">
@@ -1333,6 +1333,7 @@ $dosya_yok_yazisi = ceviri("Dosya seçilmedi", "No file selected");
                         )) ?>
                     </p>
 
+                    <p><a href="kvkk.php" target="_blank" rel="noopener"><?= $dil === "en" ? "Personal Data Notice" : "KVKK Aydınlatma Metni" ?></a></p>
                     <button type="submit" class="ilan-gonder">
                         🐾 <?= guvenli(ceviri(
                             "İlanı Gönder",

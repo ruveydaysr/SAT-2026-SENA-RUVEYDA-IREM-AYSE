@@ -4,6 +4,7 @@ session_start();
 require_once __DIR__ . "/admin-dil.php";
 require_once __DIR__ . "/../baglanti.php";
 require_once __DIR__ . "/../eposta-kodu.php";
+require_once __DIR__ . "/../giris-siniri.php";
 
 $hata = "";
 $kullanici_adi = "";
@@ -22,71 +23,77 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         ? $_POST["sifre"]
         : "";
 
-    $sorgu = mysqli_prepare(
-        $baglanti,
-        "SELECT kullanici_adi, sifre
-         FROM admin
-         WHERE kullanici_adi = ?
-         LIMIT 1"
-    );
+    if ($kullanici_adi === "" || $sifre === "") {
+        $hata = admin_t("Kullanıcı adı veya şifre yanlış.");
+    } elseif (!giris_denemesine_izin_ver($baglanti, "admin", $kullanici_adi)) {
+        $hata = giris_siniri_mesaji($admin_dil === "en");
+    } else {
+        $sorgu = mysqli_prepare(
+            $baglanti,
+            "SELECT kullanici_adi, sifre
+             FROM admin
+             WHERE kullanici_adi = ?
+             LIMIT 1"
+        );
 
-    mysqli_stmt_bind_param($sorgu, "s", $kullanici_adi);
-    mysqli_stmt_execute($sorgu);
+        mysqli_stmt_bind_param($sorgu, "s", $kullanici_adi);
+        mysqli_stmt_execute($sorgu);
 
-    $sonuc = mysqli_stmt_get_result($sorgu);
-    $admin = mysqli_fetch_assoc($sonuc);
+        $sonuc = mysqli_stmt_get_result($sorgu);
+        $admin = mysqli_fetch_assoc($sonuc);
 
-    mysqli_stmt_close($sorgu);
+        mysqli_stmt_close($sorgu);
 
-    $dogru = false;
+        $dogru = false;
 
-    if ($admin && $kullanici_adi !== "" && $sifre !== "") {
-        $kayitli_sifre = (string) $admin["sifre"];
-        $bilgi = password_get_info($kayitli_sifre);
+        if ($admin && $kullanici_adi !== "" && $sifre !== "") {
+            $kayitli_sifre = (string) $admin["sifre"];
+            $bilgi = password_get_info($kayitli_sifre);
 
-        if (!empty($bilgi["algo"])) {
-            $dogru = password_verify($sifre, $kayitli_sifre);
-        } else {
-            // Eski açık şifreyi başarılı girişte hash'e dönüştür.
-            $dogru = hash_equals($kayitli_sifre, $sifre);
+            if (!empty($bilgi["algo"])) {
+                $dogru = password_verify($sifre, $kayitli_sifre);
+            } else {
+                // Eski açık şifreyi başarılı girişte hash'e dönüştür.
+                $dogru = hash_equals($kayitli_sifre, $sifre);
 
-            if ($dogru) {
-                $hash = password_hash($sifre, PASSWORD_DEFAULT);
+                if ($dogru) {
+                    $hash = password_hash($sifre, PASSWORD_DEFAULT);
 
-                $guncelle = mysqli_prepare(
-                    $baglanti,
-                    "UPDATE admin
-                     SET sifre = ?
-                     WHERE kullanici_adi = ? AND sifre = ?
-                     LIMIT 1"
-                );
+                    $guncelle = mysqli_prepare(
+                        $baglanti,
+                        "UPDATE admin
+                         SET sifre = ?
+                         WHERE kullanici_adi = ? AND sifre = ?
+                         LIMIT 1"
+                    );
 
-                mysqli_stmt_bind_param(
-                    $guncelle,
-                    "sss",
-                    $hash,
-                    $admin["kullanici_adi"],
-                    $kayitli_sifre
-                );
+                    mysqli_stmt_bind_param(
+                        $guncelle,
+                        "sss",
+                        $hash,
+                        $admin["kullanici_adi"],
+                        $kayitli_sifre
+                    );
 
-                mysqli_stmt_execute($guncelle);
-                mysqli_stmt_close($guncelle);
+                    mysqli_stmt_execute($guncelle);
+                    mysqli_stmt_close($guncelle);
+                }
             }
         }
-    }
 
-    if ($dogru) {
-        $ayar = eposta_ayarlari();
-        if (($ayar["admin_kullanici_adi"] ?? null) === $admin["kullanici_adi"]
-            && eposta_kodu_baslat($admin["kullanici_adi"], $admin_dil === "en")) {
-            header("Location: ../eposta-dogrula.php");
-            exit();
+        if ($dogru) {
+            $ayar = eposta_ayarlari();
+            if (($ayar["admin_kullanici_adi"] ?? null) === $admin["kullanici_adi"]
+                && eposta_kodu_baslat($admin["kullanici_adi"], $admin_dil === "en")) {
+                header("Location: ../eposta-dogrula.php");
+                exit();
+            }
+            $hata = $admin_dil === "en"
+                ? "The code could not be sent. Check your email settings and try again in a minute."
+                : "Kod gönderilemedi. E-posta ayarlarını kontrol edip bir dakika sonra tekrar dene.";
+        } else {
+            $hata = admin_t("Kullanıcı adı veya şifre yanlış.");
         }
-        $hata = $admin_dil === "en"
-            ? "The code could not be sent. Check your email settings and try again in a minute."
-            : "Kod gönderilemedi. E-posta ayarlarını kontrol edip bir dakika sonra tekrar dene.";
-    } else {
-        $hata = admin_t("Kullanıcı adı veya şifre yanlış.");
     }
 }
 ?>

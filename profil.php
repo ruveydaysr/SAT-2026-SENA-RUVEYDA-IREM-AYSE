@@ -33,6 +33,8 @@ if ((int)($_SESSION["uye_id"] ?? 0) < 1) {
 
 require_once __DIR__ . "/baglanti.php";
 require_once __DIR__ . "/uye-bilgileri.php";
+require_once __DIR__ . "/eposta-kodu.php";
+require_once __DIR__ . "/giris-siniri.php";
 require_once __DIR__ . "/hesap-silme.php";
 
 $uye_id = (int)$_SESSION["uye_id"];
@@ -169,6 +171,10 @@ function yas_yazisi($yas)
 
     if ($yas === 0) {
         return ceviri("1 yaşından küçük", "Under 1 year old");
+    }
+
+    if ($yas === 10) {
+        return ceviri("10 yaş ve üzeri", "10 years and older");
     }
 
     return ceviri(
@@ -356,7 +362,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 "Ad soyad alanına harflerle geçerli bir ad yazınız.",
                 "Enter a valid full name using letters."
             );
-        } elseif (!filter_var($form_email, FILTER_VALIDATE_EMAIL)) {
+        } elseif (strlen($form_email) > 150 || !filter_var($form_email, FILTER_VALIDATE_EMAIL)) {
             $bilgi_hata = ceviri(
                 "Geçerli bir e-posta adresi giriniz.",
                 "Please enter a valid email address."
@@ -386,6 +392,30 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     "Bu e-posta adresi başka bir hesap tarafından kullanılıyor.",
                     "This email address is used by another account."
                 );
+            } elseif ($form_email !== $uye["email"]) {
+                if (time() - ($_SESSION["uye_eposta_gonderim"] ?? 0) < 60) {
+                    $bilgi_hata = ceviri("Yeni kod için bir dakika bekleyiniz.", "Wait one minute before requesting another code.");
+                } elseif (!giris_denemesine_izin_ver($baglanti, "uye-eposta", $form_email)) {
+                    $bilgi_hata = ceviri("Şu anda yeni kod gönderilemiyor. Birkaç dakika sonra tekrar deneyiniz.", "A new code cannot be sent right now. Try again in a few minutes.");
+                } else {
+                    $kod = (string) random_int(100000, 999999);
+                    $_SESSION["uye_eposta_gonderim"] = time();
+                    if (eposta_dogrulama_kodu_gonder($form_email, $kod, $dil === "en")) {
+                        $_SESSION["bekleyen_uye_eposta"] = [
+                            "uye_id" => $uye_id,
+                            "eski_email" => $uye["email"],
+                            "email" => $form_email,
+                            "sifre_hash" => $uye["sifre"],
+                            "kod_hash" => password_hash($kod, PASSWORD_DEFAULT),
+                            "token" => bin2hex(random_bytes(32)),
+                            "bitis" => time() + 600,
+                            "deneme" => 0,
+                        ];
+                        header("Location: uye-eposta-dogrula.php?islem=profil");
+                        exit();
+                    }
+                    $bilgi_hata = ceviri("Doğrulama kodu gönderilemedi.", "The verification code could not be sent.");
+                }
             } else {
                 $sorgu = null;
                 $yeni_foto = null;
@@ -400,19 +430,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     if ($yeni_foto === null) {
                         $sorgu = mysqli_prepare(
                             $baglanti,
-                            "UPDATE uyeler SET ad_soyad = ?, email = ?, telefon = ? WHERE id = ?"
+                            "UPDATE uyeler SET ad_soyad = ?, telefon = ? WHERE id = ?"
                         );
                         if ($sorgu) {
-                            mysqli_stmt_bind_param($sorgu, "sssi", $form_ad, $form_email, $kayit_telefonu, $uye_id);
+                            mysqli_stmt_bind_param($sorgu, "ssi", $form_ad, $kayit_telefonu, $uye_id);
                         }
                     } else {
                         $sorgu = mysqli_prepare(
                             $baglanti,
-                            "UPDATE uyeler SET ad_soyad = ?, email = ?, telefon = ?, profil_fotografi = ?
+                            "UPDATE uyeler SET ad_soyad = ?, telefon = ?, profil_fotografi = ?
                              WHERE id = ? AND profil_fotografi <=> ?"
                         );
                         if ($sorgu) {
-                            mysqli_stmt_bind_param($sorgu, "ssssis", $form_ad, $form_email, $kayit_telefonu, $yeni_foto, $uye_id, $eski_foto);
+                            mysqli_stmt_bind_param($sorgu, "sssis", $form_ad, $kayit_telefonu, $yeni_foto, $uye_id, $eski_foto);
                         }
                     }
 
@@ -428,7 +458,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             profil_fotografi_sil($eski_foto);
                         }
                         $_SESSION["uye_adsoyad"] = $form_ad;
-                        $_SESSION["uye_email"] = $form_email;
                         $_SESSION["profil_basari"] = "bilgi_guncellendi";
 
                         header("Location: profil.php?bolum=hesap#bilgilerim");
@@ -1293,6 +1322,14 @@ $menu_kategorileri = [
                     autocomplete="email"
                     required
                 >
+                <small><?= guvenli(ceviri(
+                    "E-posta değişikliği için yeni adrese kod gönderilir. Diğer profil değişikliklerini ayrı kaydedin.",
+                    "Changing your email sends a code to the new address. Save other profile changes separately."
+                )) ?></small>
+                <?php if (($_SESSION["bekleyen_uye_eposta"]["uye_id"] ?? null) === $uye_id
+                    && ($_SESSION["bekleyen_uye_eposta"]["bitis"] ?? 0) > time()): ?>
+                    <a href="uye-eposta-dogrula.php?islem=profil"><?= guvenli(ceviri("Doğrulama kodunu gir", "Enter verification code")) ?></a>
+                <?php endif; ?>
             </div>
 
             <div class="form-grup">
@@ -1754,6 +1791,6 @@ if (basariKutusu) {
 }
 </script>
 
-<script src="uye-formu.js?v=2" defer></script>
+<script src="uye-formu.js?v=3" defer></script>
 </body>
 </html>

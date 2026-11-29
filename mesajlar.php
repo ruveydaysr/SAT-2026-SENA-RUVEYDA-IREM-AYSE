@@ -686,13 +686,6 @@ $menu_kategorileri = [
             font-size: 12px;
             line-height: 1.6;
         }
-        footer {
-            padding: 10px 20px 24px;
-            color: #687361;
-            font-size: 12px;
-            line-height: 1.6;
-            text-align: center;
-        }
         a:focus-visible,
         button:focus-visible,
         textarea:focus-visible {
@@ -822,6 +815,7 @@ main { width: min(1180px, calc(100% - 40px)); margin: 30px auto 40px; }
 <?php if ($profil_gorunumu): ?>
 <link rel="stylesheet" href="profil-hesap.css?v=20261104-1">
 <?php endif; ?>
+<link rel="stylesheet" href="site-alt.css?v=20261104-1">
 </head>
 <body>
 <header class="ilan-ust" id="aris-ortak-ust">
@@ -1118,13 +1112,7 @@ $hesap_uye = mysqli_fetch_assoc($hesap_sonuc) ?? [
 </div>
 <?php endif; ?>
 </main>
-<footer>
-    © <?= date("Y") ?> Aris Pati Yuvası ·
-    <?= guvenli(ceviri(
-        "Hayvan Sahiplendirme Platformu",
-        "Pet Adoption Platform"
-    )) ?>
-</footer>
+<?php require __DIR__ . "/site-alt.php"; ?>
 <script>
 const menuDugmesi = document.querySelector(".mesaj-menu-dugmesi");
 menuDugmesi.hidden = false;

@@ -434,7 +434,7 @@ $evler = [
                         <article class="uye-detay-kart">
                             <?php if ($ilan_fotografi !== ""): ?>
                                 <a
-                                    href="../ilan-detay.php?id=<?= (int) $ilan['id'] ?>"
+                                    href="../ilan-detay.php?gorunum=yonetim&amp;id=<?= (int) $ilan['id'] ?>"
                                     target="_blank"
                                     rel="noopener noreferrer"
                                 >
@@ -496,7 +496,7 @@ $evler = [
                             </p>
 
                             <a
-                                href="../ilan-detay.php?id=<?= (int) $ilan['id'] ?>"
+                                href="../ilan-detay.php?gorunum=yonetim&amp;id=<?= (int) $ilan['id'] ?>"
                                 class="uye-incele"
                                 target="_blank"
                                 rel="noopener noreferrer"
@@ -668,7 +668,7 @@ $evler = [
                                 </p>
 
                                 <a
-                                    href="../ilan-detay.php?id=<?= (int) $favori['ilan_id'] ?>"
+                                    href="../ilan-detay.php?gorunum=yonetim&amp;id=<?= (int) $favori['ilan_id'] ?>"
                                     class="uye-incele"
                                     target="_blank"
                                     rel="noopener noreferrer"

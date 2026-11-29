@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once __DIR__ . "/site-ust-ayar.php";
+require_once __DIR__ . "/ilan-hayvan-adi.php";
 
 if (!isset($_SESSION["uye_id"])) {
     header("Location: giris.php");
@@ -227,12 +228,19 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     )) {
         $hata = "Sayfayı yenileyip tekrar deneyiniz.";
 
+    } elseif ($yas === false || $yas < 0 || ($yas > 10 && (string) $yas !== (string) $ilan["yas"])) {
+        $hata = "Listeden geçerli bir yaş seçiniz.";
+
+    } elseif (
+        $form["hayvan_adi"] !== (string) $ilan["hayvan_adi"]
+        && !ilan_hayvan_adi_gecerli($form["hayvan_adi"])
+    ) {
+        $hata = "Hayvan adı en fazla 50 karakter olmalı ve yalnızca harf ile boşluk içermelidir.";
+
     } elseif (
         $form["ilan_basligi"] === "" ||
         $form["hayvan_adi"] === "" ||
         !in_array($form["tur"], $turler, true) ||
-        $yas === false ||
-        $yas < 0 ||
         !in_array($form["cinsiyet"], ["Dişi", "Erkek"], true) ||
         !$sehir_gecerli ||
         !$kayitli_ozellikler
@@ -736,6 +744,11 @@ $css_surumu = $css_dosyasi !== ""
                         type="text"
                         id="hayvan_adi"
                         name="hayvan_adi"
+                        <?php if (ilan_hayvan_adi_gecerli((string) $ilan["hayvan_adi"])): ?>
+                            maxlength="50"
+                            pattern="\p{L}[\p{L}\p{M} ]*"
+                            title="Yalnızca harf ve boşluk kullanın."
+                        <?php endif; ?>
                         value="<?= id_guvenli($form['hayvan_adi']) ?>"
                         required
                     >
@@ -761,15 +774,26 @@ $css_surumu = $css_dosyasi !== ""
                 <div class="duzenle-alan">
                     <label for="yas">Yaş</label>
 
-                    <input
-                        type="number"
-                        id="yas"
-                        name="yas"
-                        min="0"
-                        step="1"
-                        value="<?= id_guvenli($form['yas']) ?>"
-                        required
-                    >
+                    <select id="yas" name="yas" required>
+                        <?php $secili_yas = $form['yas']; ?>
+                        <option value="">Yaş seçiniz</option>
+                        <?php for ($secenek = 0; $secenek <= 10; $secenek++): ?>
+                            <option value="<?= $secenek ?>" <?= $secili_yas === (string) $secenek ? "selected" : "" ?>>
+                                <?php if ($secenek === 0): ?>
+                                    1 yaşından küçük
+                                <?php elseif ($secenek === 10): ?>
+                                    10 yaş ve üzeri
+                                <?php else: ?>
+                                    <?= $secenek ?> yaş
+                                <?php endif; ?>
+                            </option>
+                        <?php endfor; ?>
+                        <?php if ((int) $ilan["yas"] > 10): ?>
+                            <option value="<?= (int) $ilan["yas"] ?>" <?= $secili_yas === (string) $ilan["yas"] ? "selected" : "" ?>>
+                                <?= (int) $ilan["yas"] ?> yaş
+                            </option>
+                        <?php endif; ?>
+                    </select>
                 </div>
 
                 <div class="duzenle-alan">

@@ -4,6 +4,8 @@ require_once __DIR__ . "/site-ust-ayar.php";
 
 require_once __DIR__ . "/baglanti.php";
 require_once __DIR__ . "/uye-bilgileri.php";
+require_once __DIR__ . "/eposta-kodu.php";
+require_once __DIR__ . "/giris-siniri.php";
 
 /* Dil tercihi */
 $post_istegi = $_SERVER["REQUEST_METHOD"] === "POST";
@@ -108,96 +110,45 @@ if ($post_istegi && !$dil_degisti) {
         );
     } else {
         $kontrol = null;
-        $sorgu = null;
-
         try {
-            $kontrol = mysqli_prepare(
-                $baglanti,
-                "SELECT id FROM uyeler WHERE email = ? LIMIT 1"
-            );
+            $kontrol = $baglanti->prepare("SELECT id FROM uyeler WHERE email = ? LIMIT 1");
+            $kontrol->bind_param("s", $email);
+            $kontrol->execute();
+            $email_kayitli = $kontrol->get_result()->num_rows > 0;
+            $kontrol->close();
 
-            if (!$kontrol) {
-                $mesaj = ceviri(
-                    "Kayıt oluşturulamadı. Lütfen tekrar deneyiniz.",
-                    "Your account could not be created. Please try again."
-                );
+            if ($email_kayitli) {
+                $mesaj = ceviri("Bu e-posta adresi zaten kullanılıyor.", "This email address is already in use.");
+            } elseif (time() - ($_SESSION["uye_eposta_gonderim"] ?? 0) < 60) {
+                $mesaj = ceviri("Yeni kod için bir dakika bekleyiniz.", "Wait one minute before requesting another code.");
+            } elseif (!giris_denemesine_izin_ver($baglanti, "uye-eposta", $email)) {
+                $mesaj = ceviri("Şu anda yeni kod gönderilemiyor. Birkaç dakika sonra tekrar deneyiniz.", "A new code cannot be sent right now. Try again in a few minutes.");
             } else {
-                mysqli_stmt_bind_param($kontrol, "s", $email);
-                mysqli_stmt_execute($kontrol);
+                $kod = (string) random_int(100000, 999999);
+                $bekleyen = [
+                    "ad" => $adsoyad,
+                    "email" => $email,
+                    "telefon" => $kayit_telefonu,
+                    "sifre" => password_hash($sifre, PASSWORD_DEFAULT),
+                    "kod_hash" => password_hash($kod, PASSWORD_DEFAULT),
+                    "token" => bin2hex(random_bytes(32)),
+                    "deneme" => 0,
+                ];
+                $_SESSION["uye_eposta_gonderim"] = time();
 
-                $sonuc = mysqli_stmt_get_result($kontrol);
-                $email_kayitli = mysqli_num_rows($sonuc) > 0;
-
-                mysqli_stmt_close($kontrol);
-                $kontrol = null;
-
-                if ($email_kayitli) {
-                    $mesaj = ceviri(
-                        "Bu e-posta adresi zaten kullanılıyor.",
-                        "This email address is already in use."
-                    );
-                } else {
-                    $sifre_hash = password_hash(
-                        $sifre,
-                        PASSWORD_DEFAULT
-                    );
-
-                    $sorgu = mysqli_prepare(
-                        $baglanti,
-                        "INSERT INTO uyeler
-                            (ad_soyad, email, telefon, sifre)
-                         VALUES (?, ?, ?, ?)"
-                    );
-
-                    $kaydedildi = false;
-
-                    if ($sorgu) {
-                        mysqli_stmt_bind_param(
-                            $sorgu,
-                            "ssss",
-                            $adsoyad,
-                            $email,
-                            $kayit_telefonu,
-                            $sifre_hash
-                        );
-
-                        $kaydedildi = mysqli_stmt_execute($sorgu);
-
-                        mysqli_stmt_close($sorgu);
-                        $sorgu = null;
-                    }
-
-                    if ($kaydedildi) {
-                        unset($_SESSION["kayit_token"]);
-
-                        header("Location: giris.php");
-                        exit();
-                    }
-
-                    $mesaj = ceviri(
-                        "Kayıt oluşturulamadı. Lütfen tekrar deneyiniz.",
-                        "Your account could not be created. Please try again."
-                    );
+                if (eposta_dogrulama_kodu_gonder($email, $kod, $dil === "en")) {
+                    $bekleyen["bitis"] = time() + 600;
+                    $_SESSION["bekleyen_uye_kaydi"] = $bekleyen;
+                    unset($_SESSION["kayit_token"]);
+                    header("Location: uye-eposta-dogrula.php");
+                    exit();
                 }
+
+                $mesaj = ceviri("Doğrulama kodu gönderilemedi. Lütfen tekrar deneyiniz.", "The verification code could not be sent. Please try again.");
             }
         } catch (mysqli_sql_exception $hata) {
-            $mesaj = (int)$hata->getCode() === 1062
-                ? ceviri(
-                    "Bu bilgilerle zaten bir hesap bulunuyor.",
-                    "An account with these details already exists."
-                )
-                : ceviri(
-                    "Kayıt oluşturulamadı. Lütfen tekrar deneyiniz.",
-                    "Your account could not be created. Please try again."
-                );
-        } finally {
-            if ($kontrol instanceof mysqli_stmt) {
-                mysqli_stmt_close($kontrol);
-            }
-
-            if ($sorgu instanceof mysqli_stmt) {
-                mysqli_stmt_close($sorgu);
-            }
+            error_log("Aris: üyelik kaydı başlatılamadı (" . $hata->getCode() . ").");
+            $mesaj = ceviri("Kayıt başlatılamadı. Lütfen tekrar deneyiniz.", "Registration could not be started. Please try again.");
         }
     }
 }
@@ -552,6 +503,10 @@ if ($post_istegi && !$dil_degisti) {
             </p>
         <?php endif; ?>
 
+        <?php if (($_SESSION["bekleyen_uye_kaydi"]["bitis"] ?? 0) > time()): ?>
+            <p><a href="uye-eposta-dogrula.php"><?= ceviri("Bekleyen kaydın kodunu gir", "Enter the code for your pending registration") ?></a></p>
+        <?php endif; ?>
+
         <form id="kayit-form" action="kayit.php" method="POST">
             <input
                 type="hidden"
@@ -616,6 +571,7 @@ if ($post_istegi && !$dil_degisti) {
                 required
             >
 
+            <p><a href="kvkk.php" target="_blank" rel="noopener"><?= $dil === "en" ? "Personal Data Notice" : "KVKK Aydınlatma Metni" ?></a></p>
             <button
                 type="submit"
                 name="kayit"
@@ -641,6 +597,6 @@ if ($post_istegi && !$dil_degisti) {
 
 <?php require __DIR__ . "/site-alt.php"; ?>
 
-<script src="uye-formu.js?v=2" defer></script>
+<script src="uye-formu.js?v=3" defer></script>
 </body>
 </html>

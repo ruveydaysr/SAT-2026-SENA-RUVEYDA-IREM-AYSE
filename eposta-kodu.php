@@ -7,14 +7,8 @@ function eposta_ayarlari(): array
     return is_file($dosya) ? require $dosya : [];
 }
 
-function eposta_kodu_baslat(string $kullanici_adi, bool $ingilizce): bool
+function eposta_dogrulama_kodu_gonder(string $alici, string $kod, bool $ingilizce): bool
 {
-    $simdi = time();
-    if (($simdi - ($_SESSION['aris_kod_gonderim']['admin'] ?? 0)) < 60) {
-        return false;
-    }
-    $_SESSION['aris_kod_gonderim']['admin'] = $simdi;
-
     try {
         $ayar = eposta_ayarlari();
         $gonderen = $ayar['gmail'] ?? '';
@@ -29,7 +23,6 @@ function eposta_kodu_baslat(string $kullanici_adi, bool $ingilizce): bool
         }
         require_once $autoload;
 
-        $kod = (string) random_int(100000, 999999);
         $mail = new PHPMailer\PHPMailer\PHPMailer(true);
         $mail->isSMTP();
         $mail->Host = 'smtp.gmail.com';
@@ -41,12 +34,34 @@ function eposta_kodu_baslat(string $kullanici_adi, bool $ingilizce): bool
         $mail->Timeout = 10;
         $mail->CharSet = 'UTF-8';
         $mail->setFrom($gonderen, 'Aris Pati Yuvası');
-        $mail->addAddress($gonderen);
+        $mail->addAddress($alici);
         $mail->Subject = $ingilizce ? 'Your verification code' : 'Doğrulama kodunuz';
         $mail->Body = $ingilizce
             ? "Your verification code is $kod. It expires in 10 minutes."
             : "Doğrulama kodunuz $kod. Kod 10 dakika geçerlidir.";
         $mail->send();
+
+        return true;
+    } catch (Throwable $hata) {
+        error_log('Aris: doğrulama e-postası gönderilemedi (' . get_class($hata) . ').');
+        return false;
+    }
+}
+
+function eposta_kodu_baslat(string $kullanici_adi, bool $ingilizce): bool
+{
+    $simdi = time();
+    if (($simdi - ($_SESSION['aris_kod_gonderim']['admin'] ?? 0)) < 60) {
+        return false;
+    }
+    $_SESSION['aris_kod_gonderim']['admin'] = $simdi;
+
+    try {
+        $kod = (string) random_int(100000, 999999);
+        $ayar = eposta_ayarlari();
+        if (!eposta_dogrulama_kodu_gonder($ayar['gmail'] ?? '', $kod, $ingilizce)) {
+            return false;
+        }
 
         $_SESSION['aris_kod']['admin'] = [
             'hash' => password_hash($kod, PASSWORD_DEFAULT),

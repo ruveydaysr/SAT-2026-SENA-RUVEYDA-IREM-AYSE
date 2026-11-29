@@ -763,6 +763,7 @@ if ($post_istegi && !$dil_degisti) {
                     ><?php echo iletisim_guvenli($mesaj); ?></textarea>
                 </div>
 
+                <p><a href="kvkk.php" target="_blank" rel="noopener"><?= $dil === "en" ? "Personal Data Notice" : "KVKK Aydınlatma Metni" ?></a></p>
                 <button type="submit" class="btn-gonder">
                     <?php echo iletisim_ceviri("Mesajı Gönder", "Send Message"); ?>
                 </button>

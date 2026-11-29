@@ -99,6 +99,7 @@ if ($dil_degisti && !$post_istegi) {
 }
 
 require_once __DIR__ . "/baglanti.php";
+require_once __DIR__ . "/giris-siniri.php";
 
 $hata = "";
 
@@ -142,6 +143,8 @@ if (
             "Lütfen geçerli bir e-posta adresi ve şifre giriniz.",
             "Please enter a valid email address and password."
         );
+    } elseif (!giris_denemesine_izin_ver($baglanti, "uye", $email)) {
+        $hata = giris_siniri_mesaji($dil === "en");
     } else {
         $sql = "SELECT id, ad_soyad, email, sifre
                 FROM uyeler
@@ -562,13 +565,6 @@ $menu_kategorileri = [
             text-decoration: underline;
         }
 
-        .giris-alt {
-            padding: 20px;
-            color: #687361;
-            font-size: 12px;
-            line-height: 1.7;
-            text-align: center;
-        }
 
         @media (max-width: 1100px) {
             .ust-sag {
@@ -606,6 +602,7 @@ $menu_kategorileri = [
         }
     </style>
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
+<link rel="stylesheet" href="site-alt.css?v=20261104-1">
 </head>
 
 <body class="giris-sayfasi">
@@ -729,13 +726,7 @@ $menu_kategorileri = [
     </div>
 </main>
 
-<footer class="giris-alt">
-    © <?= date("Y") ?> Aris Pati Yuvası ·
-    <?= guvenli(ceviri(
-        "Her can dostu sevgi dolu bir yuvayı hak eder.",
-        "Every companion deserves a loving home."
-    )) ?>
-</footer>
+<?php require __DIR__ . "/site-alt.php"; ?>
 
 </body>
 </html>

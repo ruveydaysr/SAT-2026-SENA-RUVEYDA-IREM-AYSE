@@ -104,7 +104,8 @@ function dil_linki($yeni_dil, $id)
     return "ilan-detay.php?" . http_build_query($parametreler);
 }
 
-$admin_mi = isset($_SESSION["admin"]);
+$admin_mi = isset($_SESSION["admin"])
+    && ($_GET["gorunum"] ?? null) === "yonetim";
 $uye_id = (int)($_SESSION["uye_id"] ?? 0);
 
 $id = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
@@ -932,6 +933,8 @@ $menu_kategorileri = [
                             "1 yaşından küçük",
                             "Under 1 year old"
                         );
+                    } elseif ($yas === 10) {
+                        $yas_yazisi = ceviri("10 yaş ve üzeri", "10 years and older");
                     } else {
                         $yas_yazisi = ceviri(
                             $yas . " yaş",

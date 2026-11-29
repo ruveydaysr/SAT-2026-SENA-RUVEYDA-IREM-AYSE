@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once __DIR__ . "/site-ust-ayar.php";
+require_once __DIR__ . "/uye-bilgileri.php";
 
 /* Dil tercihi */
 $post_istegi = $_SERVER["REQUEST_METHOD"] === "POST";
@@ -126,7 +127,7 @@ if (!$ilan) {
 if ($post_istegi && $ilan && !$dil_degisti) {
     $uye_id = (int)$_SESSION["uye_id"];
     $adsoyad = form_degeri("adsoyad");
-    $telefon = form_degeri("telefon");
+    $telefon = uye_telefon_duzenle(form_degeri("telefon"));
     $email = form_degeri("email");
     $ev = form_degeri("ev");
     $ek_bilgi = form_degeri("mesaj");
@@ -143,7 +144,7 @@ if ($post_istegi && $ilan && !$dil_degisti) {
         );
     } elseif (
         $adsoyad === ""
-        || $telefon === ""
+        || $telefon === null
         || !filter_var($email, FILTER_VALIDATE_EMAIL)
         || !in_array($ev, ["apartman", "mustakil"], true)
     ) {
@@ -672,6 +673,8 @@ function dil_linki($yeni_dil, $ilan_id)
                             "1 yaşından küçük",
                             "Under 1 year old"
                         ));
+                    } elseif ((int)$ilan["yas"] === 10) {
+                        echo guvenli(ceviri("10 yaş ve üzeri", "10 years and older"));
                     } else {
                         $yas = (int)$ilan["yas"];
 
@@ -747,6 +750,7 @@ function dil_linki($yeni_dil, $ilan_id)
                         id="telefon"
                         name="telefon"
                         autocomplete="tel"
+                        inputmode="tel" maxlength="32"
                         value="<?= guvenli(form_degeri("telefon")) ?>"
                         required
                     >
@@ -811,6 +815,7 @@ function dil_linki($yeni_dil, $ilan_id)
                         )) ?>"
                     ><?= guvenli(form_degeri("mesaj")) ?></textarea>
 
+                    <p><a href="kvkk.php" target="_blank" rel="noopener"><?= $dil === "en" ? "Personal Data Notice" : "KVKK Aydınlatma Metni" ?></a></p>
                     <button type="submit" class="basvuru-gonder">
                         <?= guvenli(ceviri(
                             "Başvuru Gönder",
@@ -847,5 +852,6 @@ function dil_linki($yeni_dil, $ilan_id)
 
 <?php require __DIR__ . "/site-alt.php"; ?>
 
+<script src="uye-formu.js?v=3" defer></script>
 </body>
 </html>
