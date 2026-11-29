@@ -1,0 +1,13 @@
+.sifre-goster {
+    display: block;
+    width: fit-content;
+    margin: .25rem 0 .8rem;
+    padding: .35rem .65rem;
+    border: 1px solid #286048;
+    border-radius: .4rem;
+    background: #fff;
+    color: #24553e;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}

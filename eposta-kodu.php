@@ -9,6 +9,16 @@ function eposta_ayarlari(): array
 
 function eposta_dogrulama_kodu_gonder(string $alici, string $kod, bool $ingilizce): bool
 {
+    $konu = $ingilizce ? 'Your verification code' : 'Doğrulama kodunuz';
+    $metin = $ingilizce
+        ? "Your verification code is $kod. It expires in 10 minutes."
+        : "Doğrulama kodunuz $kod. Kod 10 dakika geçerlidir.";
+
+    return aris_eposta_gonder($alici, $konu, $metin);
+}
+
+function aris_eposta_gonder(string $alici, string $konu, string $metin): bool
+{
     try {
         $ayar = eposta_ayarlari();
         $gonderen = $ayar['gmail'] ?? '';
@@ -35,10 +45,8 @@ function eposta_dogrulama_kodu_gonder(string $alici, string $kod, bool $ingilizc
         $mail->CharSet = 'UTF-8';
         $mail->setFrom($gonderen, 'Aris Pati Yuvası');
         $mail->addAddress($alici);
-        $mail->Subject = $ingilizce ? 'Your verification code' : 'Doğrulama kodunuz';
-        $mail->Body = $ingilizce
-            ? "Your verification code is $kod. It expires in 10 minutes."
-            : "Doğrulama kodunuz $kod. Kod 10 dakika geçerlidir.";
+        $mail->Subject = $konu;
+        $mail->Body = $metin;
         $mail->send();
 
         return true;

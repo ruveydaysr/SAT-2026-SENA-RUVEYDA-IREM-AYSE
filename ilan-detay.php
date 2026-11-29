@@ -120,14 +120,18 @@ if ($id && $id > 0) {
             WHERE i.id = ?";
 
     if (!$admin_mi) {
-        $sql .= " AND i.durum = 'Onaylandı'";
+        $sql .= " AND (i.durum = 'Onaylandı' OR (i.uye_id > 0 AND i.uye_id = ?))";
     }
 
     $sql .= " LIMIT 1";
 
     $sorgu = mysqli_prepare($baglanti, $sql);
 
-    mysqli_stmt_bind_param($sorgu, "i", $id);
+    if ($admin_mi) {
+        mysqli_stmt_bind_param($sorgu, "i", $id);
+    } else {
+        mysqli_stmt_bind_param($sorgu, "ii", $id, $uye_id);
+    }
     mysqli_stmt_execute($sorgu);
 
     $sonuc = mysqli_stmt_get_result($sorgu);
@@ -1047,7 +1051,7 @@ $menu_kategorileri = [
                         )) ?>
                     </a>
 
-                <?php elseif ($uye_id > 0 && !empty($ilan["sahip_adi"])): ?>
+                <?php elseif (!$admin_mi && $uye_id > 0 && !empty($ilan["sahip_adi"])): ?>
                     <a
                         class="buton yesil"
                         href="mesajlar.php?ilan_id=<?= (int)$ilan["id"] ?>&amp;kisi=<?= (int)$ilan["uye_id"] ?>"
@@ -1058,7 +1062,7 @@ $menu_kategorileri = [
                         )) ?>
                     </a>
 
-                <?php elseif (!$uye_id): ?>
+                <?php elseif (!$admin_mi && !$uye_id): ?>
                     <a class="buton yesil" href="giris.php">
                         <?= guvenli(ceviri(
                             "Mesaj Göndermek İçin Giriş Yap",

@@ -138,25 +138,27 @@ if (
     $aday = mysqli_fetch_assoc($sonuc);
     if ($aday) {
         $sahip = (int)$aday["uye_id"];
-        $ilgili_uye = $kisi === $sahip && $ben !== $sahip;
-        $sahip_yaniti = false;
-        if ($ben === $sahip) {
+        $sahiple_sohbet = $ben === $sahip || $kisi === $sahip;
+        $erisim_var = $kisi === $sahip && $aday["durum"] === "Onaylandı";
+        if ($sahiple_sohbet && !$erisim_var) {
             $kontrol = sorgula(
                 $baglanti,
                 "SELECT id
                  FROM ilan_mesajlari
                  WHERE ilan_id = ?
-                   AND gonderen_id = ?
-                   AND alici_id = ?
+                   AND ((gonderen_id = ? AND alici_id = ?)
+                     OR (gonderen_id = ? AND alici_id = ?))
                  LIMIT 1",
-                "iii",
+                "iiiii",
                 $ilan_id,
                 $kisi,
-                $ben
+                $ben,
+                $ben,
+                $kisi
             );
-            $sahip_yaniti = mysqli_num_rows($kontrol) > 0;
+            $erisim_var = mysqli_num_rows($kontrol) > 0;
         }
-        if ($ilgili_uye || $sahip_yaniti) {
+        if ($erisim_var) {
             $sohbet = $aday;
         }
     }

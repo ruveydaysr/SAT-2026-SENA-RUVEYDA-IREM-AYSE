@@ -526,6 +526,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
 <link rel="stylesheet" href="../site-ust.css?v=20261102-1">
 <link rel="stylesheet" href="admin-ust.css?v=20261102-1">
 <link rel="stylesheet" href="admin-profil-hesap.css?v=20261104-1">
+<link rel="stylesheet" href="../sifre-goster.css">
 </head>
 
 <body>
@@ -693,7 +694,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
                     </label>
 
                     <input
-                        type="password"
+                        type="password" data-sifre-goster
                         id="bilgi_sifre"
                         name="bilgi_sifre"
                         autocomplete="current-password"
@@ -744,7 +745,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
                     </label>
 
                     <input
-                        type="password"
+                        type="password" data-sifre-goster
                         id="mevcut_sifre"
                         name="mevcut_sifre"
                         autocomplete="current-password"
@@ -758,7 +759,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
                     </label>
 
                     <input
-                        type="password"
+                        type="password" data-sifre-goster
                         id="yeni_sifre"
                         name="yeni_sifre"
                         minlength="8"
@@ -773,7 +774,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
                     </label>
 
                     <input
-                        type="password"
+                        type="password" data-sifre-goster
                         id="sifre_tekrar"
                         name="sifre_tekrar"
                         minlength="8"
@@ -811,5 +812,6 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
 </script>
 
 <footer class="ap-alt"><div><strong>Aris Pati Yuvası</strong><nav aria-label="<?= admin_h(admin_t('Yönetim menüsü')) ?>"><a href="admin-genel-bakis.php"><?= admin_h(admin_t('Genel Bakış')) ?></a><a href="admin-profil.php"><?= admin_h(admin_t('Profilim')) ?></a><a href="../index.php"><?= admin_h(admin_t('Siteye Git')) ?></a></nav><small>© <?= date('Y') ?> Aris Pati Yuvası · <?= admin_h(admin_t('Admin Paneli')) ?></small></div></footer>
+<script src="../sifre-goster.js" defer></script>
 </body>
 </html>

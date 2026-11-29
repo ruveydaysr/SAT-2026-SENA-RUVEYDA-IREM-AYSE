@@ -186,83 +186,96 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             flex: 1;
             align-items: center;
             justify-content: center;
-            padding: 30px 20px;
-            background-color: #879273;
-            background-image: url("../images/anasayfa-kapak.png");
-            background-position: center;
-            background-size: contain;
-            background-repeat: no-repeat;
+            padding: 24px 20px;
+            background: #879273 url("../images/anasayfa-kapak.png") center top / 100% auto no-repeat;
         }
 
-        .giris {
+        .giris-kart {
             width: 100%;
+            position: relative;
+            box-sizing: border-box;
             max-width: 380px;
-            padding: 26px;
+            padding: 24px 26px;
             border: 1px solid #ded6c6;
-            border-radius: 18px;
-            background: rgba(255, 253, 248, 0.97);
-            text-align: center;
-            box-shadow: 0 15px 45px rgba(20, 40, 25, 0.22);
+            border-radius: 16px;
+            background: #fffdf8;
         }
 
-        .giris-logo-resim {
+        .giris-kart > img {
             display: block;
-            width: 65px;
-            height: 65px;
-            margin: 0 auto 14px;
+            width: 60px;
+            height: 60px;
+            margin: 0 auto 20px;
             object-fit: contain;
         }
 
-        .giris h1 {
-            margin: 0 0 10px;
-            font-size: 25px;
+        .giris-kart h1 {
+            margin: 0 0 12px;
+            font-size: 28px;
+            line-height: 1.4;
+            text-align: center;
         }
 
         .giris-aciklama {
-            margin: 8px 0 22px;
+            margin: 0 0 25px;
             color: #687361;
-            font-size: 13px;
-            line-height: 1.6;
+            font-size: 14px;
+            line-height: 1.7;
+            text-align: center;
         }
 
-        .giris form {
-            display: grid;
-            gap: 16px;
-            text-align: left;
-        }
-
-        .giris label {
+        .giris-kart label {
             display: block;
-            margin-bottom: 8px;
+            margin: 18px 0 8px;
             font-size: 14px;
             font-weight: bold;
         }
 
-        .giris input {
+        .giris-kart input:not([type="hidden"]) {
+            display: block;
             width: 100%;
-            padding: 12px 14px;
-            border: 1px solid #d6d9c9;
-            border-radius: 9px;
+            min-height: 45px;
+            padding: 12px;
+            border: 1px solid #d6d0c2;
+            border-radius: 8px;
             background: white;
             color: #284b32;
-            font: inherit;
+            font-size: 14px;
         }
 
-        .giris button {
+        .giris-kart input:focus {
+            border-color: #426b46;
+            outline: 2px solid #d5e2cd;
+            outline-offset: 1px;
+        }
+
+        .giris-buton {
+            display: block;
             width: 100%;
-            margin-top: 4px;
-            padding: 13px;
+            min-height: 45px;
+            margin-top: 25px;
+            padding: 12px;
             border: 0;
-            border-radius: 9px;
+            border-radius: 8px;
             background: #426b46;
             color: white;
-            font: inherit;
+            font-size: 15px;
             font-weight: bold;
             cursor: pointer;
         }
 
-        .giris button:hover {
+        .giris-buton:hover {
             background: #284b32;
+        }
+
+        .hata {
+            padding: 13px 15px;
+            border: 1px solid #e1bdb5;
+            border-radius: 8px;
+            background: #fff0ec;
+            color: #8c3931;
+            font-size: 14px;
+            line-height: 1.6;
         }
 
         input:focus-visible,
@@ -270,16 +283,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         a:focus-visible {
             outline: 2px solid #426b46;
             outline-offset: 3px;
-        }
-
-        .hata {
-            margin: 0 0 20px;
-            padding: 12px;
-            border: 1px solid #edccc7;
-            border-radius: 8px;
-            background: #f9ecea;
-            color: #a63c35;
-            font-size: 14px;
         }
 
         @media (max-width: 650px) {
@@ -301,17 +304,57 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 margin-left: 0 !important;
             }
 
-            .giris-ana {
-                padding: 30px 16px;
+            .giris-kart {
+                padding: 25px;
             }
 
-            .giris {
-                padding: 24px 20px;
+            .giris-kart h1 {
+                font-size: 25px;
+            }
+        }
+        @media (min-width: 801px) {
+            .giris-ana {
+                position: relative;
+                isolation: isolate;
+                box-sizing: border-box;
+                /* Giriş ekranıyla aynı görsel yüksekliği, form uzadığında sabit kalır. */
+                --admin-gorsel-yuksekligi: max(637px, calc(100vw / 3));
+                min-height: var(--admin-gorsel-yuksekligi);
+                align-items: flex-start;
+                background: #e3cab1;
+            }
+
+            /* Görseli esnetmeden hayvanları kartın iki yanında tut. */
+            .giris-ana::before,
+            .giris-ana::after {
+                content: "";
+                position: absolute;
+                z-index: -1;
+                top: 0;
+                width: 50%;
+                height: var(--admin-gorsel-yuksekligi);
+                background: url("../images/anasayfa-kapak.png") left top / auto 100% no-repeat;
+            }
+
+            .giris-ana::before {
+                left: 0;
+            }
+
+            .giris-ana::after {
+                right: 0;
+                background-position: right top;
+            }
+        }
+
+        @media (max-width: 800px) {
+            .giris-ana {
+                padding: 35vw 16px 28px;
             }
         }
     </style>
 <link rel="stylesheet" href="../site-ust.css?v=20261102-1">
 <link rel="stylesheet" href="admin-ust.css?v=20261102-1">
+<link rel="stylesheet" href="../sifre-goster.css">
 </head>
 
 <body>
@@ -326,14 +369,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 <main class="giris-ana">
 
-    <section class="giris" aria-labelledby="giris-baslik">
+    <section class="giris-kart" aria-labelledby="giris-baslik">
 
         <img
             src="../images/aris-logoo.png"
             alt=""
-            class="giris-logo-resim"
-            width="65"
-            height="65"
+            width="60"
+            height="60"
         >
 
         <h1 id="giris-baslik">
@@ -376,7 +418,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 </label>
 
                 <input
-                    type="password"
+                    type="password" data-sifre-goster
                     id="sifre"
                     name="sifre"
                     placeholder="<?= admin_h(admin_t('Şifrenizi yazınız')) ?>"
@@ -385,7 +427,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 >
             </div>
 
-            <button type="submit" name="giris" value="1">
+            <button class="giris-buton" type="submit" name="giris" value="1">
                 <?= admin_h(admin_t("Giriş Yap")) ?>
             </button>
 
@@ -395,5 +437,6 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 </main>
 
+<script src="../sifre-goster.js" defer></script>
 </body>
 </html>

@@ -1,9 +1,10 @@
 <?php
 
 session_start();
-session_destroy();
+require_once __DIR__ . '/uye-oturumu.php';
 
-header("Location: index.php");
+uye_oturumunu_temizle();
+session_write_close();
+
+header('Location: index.php');
 exit();
-
-?>

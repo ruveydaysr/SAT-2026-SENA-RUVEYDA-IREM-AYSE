@@ -1,6 +1,7 @@
 <?php
 session_start();
 require_once __DIR__ . "/site-ust-ayar.php";
+require_once __DIR__ . "/uye-oturumu.php";
 
 /* Dil tercihi */
 if (
@@ -330,8 +331,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             try {
                 uye_hesabini_sil($baglanti, $uye_id, $uye["sifre"]);
                 profil_fotografi_sil($uye["profil_fotografi"]);
-                $_SESSION = ["dil" => $dil];
-                session_regenerate_id(true);
+                uye_oturumunu_temizle();
                 $_SESSION["hesap_silindi"] = true;
                 header("Location: giris.php", true, 303);
                 exit();
@@ -1192,6 +1192,7 @@ $menu_kategorileri = [
 <link rel="stylesheet" href="profil-hesap.css?v=20261104-1">
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
 <link rel="stylesheet" href="uye-telefon.css">
+<link rel="stylesheet" href="sifre-goster.css">
 </head>
 
 <body>
@@ -1341,7 +1342,7 @@ $menu_kategorileri = [
                     <?= guvenli(ceviri("Mevcut Şifreniz", "Current Password")) ?>
                 </label>
                 <input
-                    type="password"
+                    type="password" data-sifre-goster
                     id="bilgi_sifre"
                     name="bilgi_sifre"
                     autocomplete="current-password"
@@ -1370,7 +1371,7 @@ $menu_kategorileri = [
             <input type="hidden" name="csrf_token" value="<?= guvenli($_SESSION["profil_csrf"]) ?>">
             <div class="form-grup">
                 <label for="silme-sifresi"><?= guvenli(ceviri("Mevcut Şifreniz", "Current Password")) ?></label>
-                <input type="password" id="silme-sifresi" name="silme_sifresi" autocomplete="current-password" required>
+                <input type="password" data-sifre-goster id="silme-sifresi" name="silme_sifresi" autocomplete="current-password" required>
             </div>
             <p>
                 <label>
@@ -1414,7 +1415,7 @@ $menu_kategorileri = [
                     <?= guvenli(ceviri("Mevcut Şifre", "Current Password")) ?>
                 </label>
                 <input
-                    type="password"
+                    type="password" data-sifre-goster
                     id="mevcut_sifre"
                     name="mevcut_sifre"
                     autocomplete="current-password"
@@ -1427,7 +1428,7 @@ $menu_kategorileri = [
                     <?= guvenli(ceviri("Yeni Şifre", "New Password")) ?>
                 </label>
                 <input
-                    type="password"
+                    type="password" data-sifre-goster
                     id="yeni_sifre"
                     name="yeni_sifre"
                     minlength="8"
@@ -1441,7 +1442,7 @@ $menu_kategorileri = [
                     <?= guvenli(ceviri("Yeni Şifre Tekrarı", "Confirm New Password")) ?>
                 </label>
                 <input
-                    type="password"
+                    type="password" data-sifre-goster
                     id="sifre_tekrar"
                     name="sifre_tekrar"
                     minlength="8"
@@ -1586,6 +1587,10 @@ $menu_kategorileri = [
                             <?php endif; ?>
 
                             <div class="kart-islemler">
+                                <a class="buton" href="ilan-detay.php?id=<?= (int)$ilan["id"] ?>">
+                                    <?= guvenli(ceviri("İlanı Gör", "View Listing")) ?>
+                                </a>
+
                                 <a
                                     href="ilan-duzenle.php?id=<?= (int)$ilan["id"] ?>"
                                     class="buton"
@@ -1792,5 +1797,6 @@ if (basariKutusu) {
 </script>
 
 <script src="uye-formu.js?v=3" defer></script>
+<script src="sifre-goster.js" defer></script>
 </body>
 </html>

@@ -449,12 +449,20 @@ $menu_kategorileri = [
         }
 
         .giris-alani {
-            width: min(460px, 92%);
-            margin: 55px auto;
+            display: flex;
+            flex: 1;
+            align-items: center;
+            justify-content: center;
+            padding: 24px 20px;
+            background: #879273 url("images/anasayfa-kapak.png") center top / 100% auto no-repeat;
         }
 
         .giris-kart {
-            padding: 35px;
+            width: 100%;
+            position: relative;
+            box-sizing: border-box;
+            max-width: 380px;
+            padding: 24px 26px;
             border: 1px solid #ded6c6;
             border-radius: 16px;
             background: #fffdf8;
@@ -588,10 +596,6 @@ $menu_kategorileri = [
                 font-size: 13px;
             }
 
-            .giris-alani {
-                margin: 30px auto;
-            }
-
             .giris-kart {
                 padding: 25px;
             }
@@ -600,9 +604,46 @@ $menu_kategorileri = [
                 font-size: 25px;
             }
         }
+        @media (min-width: 801px) {
+            .giris-alani {
+                position: relative;
+                isolation: isolate;
+                box-sizing: border-box;
+                min-height: calc(100vw / 3);
+                background-image: none;
+            }
+
+            /* Görseli esnetmeden hayvanları kartın iki yanında tut. */
+            .giris-alani::before,
+            .giris-alani::after {
+                content: "";
+                position: absolute;
+                z-index: -1;
+                top: 0;
+                bottom: 0;
+                width: 50%;
+                background: url("images/anasayfa-kapak.png") left center / auto 100% no-repeat;
+            }
+
+            .giris-alani::before {
+                left: 0;
+            }
+
+            .giris-alani::after {
+                right: 0;
+                background-position: right center;
+            }
+        }
+
+        @media (max-width: 800px) {
+            .giris-alani {
+                padding: 35vw 16px 28px;
+            }
+        }
     </style>
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
+<link rel="stylesheet" href="sifre-goster.css">
 </head>
 
 <body class="giris-sayfasi">
@@ -692,7 +733,7 @@ $menu_kategorileri = [
             </label>
 
             <input
-                type="password"
+                type="password" data-sifre-goster
                 id="sifre"
                 name="sifre"
                 autocomplete="current-password"
@@ -714,6 +755,10 @@ $menu_kategorileri = [
         </form>
 
         <p class="giris-kayit">
+            <a href="sifremi-unuttum.php"><?= guvenli(ceviri("Şifremi Unuttum", "Forgot Password")) ?></a>
+        </p>
+
+        <p class="giris-kayit">
             <?= guvenli(ceviri(
                 "Henüz hesabınız yok mu?",
                 "Don't have an account yet?"
@@ -728,5 +773,6 @@ $menu_kategorileri = [
 
 <?php require __DIR__ . "/site-alt.php"; ?>
 
+<script src="sifre-goster.js" defer></script>
 </body>
 </html>

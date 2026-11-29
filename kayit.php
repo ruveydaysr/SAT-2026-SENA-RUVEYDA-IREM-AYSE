@@ -93,10 +93,10 @@ if ($post_istegi && !$dil_degisti) {
             "Ad soyad veya e-posta adresi izin verilen uzunluğu aşıyor.",
             "Your full name or email address exceeds the allowed length."
         );
-    } elseif (!uye_adi_gecerli($adsoyad)) {
+    } elseif (preg_match('/\A\p{L}[\p{L}\p{M}]*(?: +\p{L}[\p{L}\p{M}]*)*\z/u', $adsoyad) !== 1) {
         $mesaj = ceviri(
-            "Ad soyad alanına harflerle geçerli bir ad yazınız.",
-            "Enter a valid full name using letters."
+            "Ad soyad alanında yalnızca harf ve boşluk kullanınız.",
+            "Use only letters and spaces in your full name."
         );
     } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
         $mesaj = ceviri(
@@ -290,84 +290,88 @@ if ($post_istegi && !$dil_degisti) {
             flex: 1;
             align-items: center;
             justify-content: center;
-            padding: 40px 20px;
+            padding: 24px 20px;
+            background: #879273 url("images/anasayfa-kapak.png") center top / 100% auto no-repeat;
         }
 
         .kayit-kart {
             width: 100%;
-            max-width: 420px;
-            padding: 34px;
+            position: relative;
+            box-sizing: border-box;
+            max-width: 380px;
+            padding: 24px 26px;
             border: 1px solid #ded6c6;
-            border-radius: 18px;
+            border-radius: 16px;
             background: #fffdf8;
-            text-align: center;
-            box-shadow: 0 10px 30px rgba(40,75,50,.08);
         }
 
-        .kayit-kart-logo {
+        .kayit-kart > img {
             display: block;
-            width: 80px;
-            height: 80px;
+            width: 60px;
+            height: 60px;
             margin: 0 auto 20px;
             object-fit: contain;
         }
 
         .kayit-kart h1 {
             margin: 0 0 12px;
-            font-size: 27px;
+            font-size: 28px;
+            line-height: 1.4;
+            text-align: center;
         }
 
         .kayit-aciklama {
-            margin: 8px 0 26px;
+            margin: 0 0 25px;
             color: #687361;
-            font-size: 13px;
-            line-height: 1.6;
-        }
-
-        .kayit-kart form {
-            display: flex;
-            flex-direction: column;
-            text-align: left;
-        }
-
-        .kayit-kart label {
-            margin-bottom: 8px;
             font-size: 14px;
-            font-weight: bold;
-        }
-
-        .kayit-kart input:not([type="hidden"]) {
-            width: 100%;
-            margin-bottom: 20px;
-            padding: 13px 14px;
-            border: 1px solid #d6d9c9;
-            border-radius: 9px;
-            background: white;
-            color: #284b32;
-            font: inherit;
-        }
-
-        .kayit-kart input:focus-visible {
-            outline: 2px solid #426b46;
-            outline-offset: 2px;
+            line-height: 1.7;
+            text-align: center;
         }
 
         #telefon-aciklama {
-            margin-bottom: 20px;
+            display: block;
+            margin: 4px 0 0;
             color: #687361;
             font-size: 12px;
             line-height: 1.5;
         }
 
-        .kayit-buton {
+        .kayit-kart label {
+            display: block;
+            margin: 10px 0 6px;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        .kayit-kart input:not([type="hidden"]) {
+            display: block;
             width: 100%;
-            margin-top: 4px;
-            padding: 14px;
+            min-height: 45px;
+            padding: 12px;
+            border: 1px solid #d6d0c2;
+            border-radius: 8px;
+            background: white;
+            color: #284b32;
+            font-size: 14px;
+        }
+
+        .kayit-kart input:focus {
+            border-color: #426b46;
+            outline: 2px solid #d5e2cd;
+            outline-offset: 1px;
+        }
+
+        .kayit-buton {
+            display: block;
+            width: 100%;
+            min-height: 45px;
+            margin-top: 12px;
+            padding: 12px;
             border: 0;
-            border-radius: 9px;
+            border-radius: 8px;
             background: #426b46;
             color: white;
-            font: inherit;
+            font-size: 15px;
             font-weight: bold;
             cursor: pointer;
         }
@@ -376,26 +380,18 @@ if ($post_istegi && !$dil_degisti) {
             background: #284b32;
         }
 
-        a:focus-visible,
-        button:focus-visible {
-            outline: 2px solid #426b46;
-            outline-offset: 3px;
-        }
-
         .kayit-mesaj {
-            margin: 0 0 20px;
-            padding: 12px;
-            border: 1px solid #edccc7;
+            padding: 13px 15px;
+            border: 1px solid #e1bdb5;
             border-radius: 8px;
-            background: #f9ecea;
-            color: #a63c35;
+            background: #fff0ec;
+            color: #8c3931;
             font-size: 14px;
-            line-height: 1.5;
+            line-height: 1.6;
         }
 
         .kayit-bilgi {
-            margin: 0 0 20px;
-            padding: 12px;
+            padding: 13px 15px;
             border: 1px solid #c8d9bc;
             border-radius: 8px;
             background: #eaf2e4;
@@ -408,7 +404,8 @@ if ($post_istegi && !$dil_degisti) {
             margin: 24px 0 0;
             color: #687361;
             font-size: 14px;
-            line-height: 1.6;
+            line-height: 1.8;
+            text-align: center;
         }
 
         .kayit-giris a {
@@ -420,6 +417,7 @@ if ($post_istegi && !$dil_degisti) {
         .kayit-giris a:hover {
             text-decoration: underline;
         }
+
 
         .kayit-alt {
             padding: 20px;
@@ -450,17 +448,70 @@ if ($post_istegi && !$dil_degisti) {
             }
 
             .kayit-kart {
-                padding: 28px 22px;
+                padding: 25px;
             }
 
             .kayit-kart h1 {
-                font-size: 24px;
+                font-size: 25px;
+            }
+        }
+        .kayit-kart .kayit-kvkk {
+            margin: 8px 0 0;
+            font-size: 14px;
+        }
+
+        .kayit-kvkk a {
+            color: #426b46;
+        }
+
+        .kayit-kart #sifre {
+            margin-bottom: 6px;
+        }
+
+        @media (min-width: 801px) {
+            .kayit-alani {
+                position: relative;
+                isolation: isolate;
+                box-sizing: border-box;
+                /* Giriş ekranıyla aynı görsel yüksekliği, form uzadığında sabit kalır. */
+                --kayit-gorsel-yuksekligi: max(637px, calc(100vw / 3));
+                min-height: var(--kayit-gorsel-yuksekligi);
+                align-items: flex-start;
+                background: #e3cab1;
+            }
+
+            /* Görseli esnetmeden hayvanları kartın iki yanında tut. */
+            .kayit-alani::before,
+            .kayit-alani::after {
+                content: "";
+                position: absolute;
+                z-index: -1;
+                top: 0;
+                width: 50%;
+                height: var(--kayit-gorsel-yuksekligi);
+                background: url("images/anasayfa-kapak.png") left top / auto 100% no-repeat;
+            }
+
+            .kayit-alani::before {
+                left: 0;
+            }
+
+            .kayit-alani::after {
+                right: 0;
+                background-position: right top;
+            }
+        }
+
+        @media (max-width: 800px) {
+            .kayit-alani {
+                padding: 35vw 16px 28px;
             }
         }
     </style>
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
 <link rel="stylesheet" href="uye-telefon.css">
+<link rel="stylesheet" href="sifre-goster.css">
 </head>
 
 <body>
@@ -472,9 +523,8 @@ if ($post_istegi && !$dil_degisti) {
         <img
             src="images/aris-logoo.png"
             alt=""
-            class="kayit-kart-logo"
-            width="80"
-            height="80"
+            width="60"
+            height="60"
         >
 
         <h1 id="kayit-baslik">
@@ -527,6 +577,8 @@ if ($post_istegi && !$dil_degisti) {
                     "Enter your full name"
                 )) ?>"
                 maxlength="100"
+                pattern="\p{L}[\p{L}\p{M}]*(?: +\p{L}[\p{L}\p{M}]*)*"
+                title="<?= guvenli(ceviri("Yalnızca harf ve boşluk kullanınız.", "Use only letters and spaces.")) ?>"
                 autocomplete="name"
                 value="<?= guvenli($adsoyad) ?>"
                 required
@@ -560,7 +612,7 @@ if ($post_istegi && !$dil_degisti) {
             </label>
 
             <input
-                type="password"
+                type="password" data-sifre-goster
                 id="sifre"
                 name="sifre"
                 placeholder="<?= guvenli(ceviri(
@@ -571,7 +623,7 @@ if ($post_istegi && !$dil_degisti) {
                 required
             >
 
-            <p><a href="kvkk.php" target="_blank" rel="noopener"><?= $dil === "en" ? "Personal Data Notice" : "KVKK Aydınlatma Metni" ?></a></p>
+            <p class="kayit-kvkk"><a href="kvkk.php" target="_blank" rel="noopener"><?= $dil === "en" ? "Personal Data Notice" : "KVKK Aydınlatma Metni" ?></a></p>
             <button
                 type="submit"
                 name="kayit"
@@ -598,5 +650,6 @@ if ($post_istegi && !$dil_degisti) {
 <?php require __DIR__ . "/site-alt.php"; ?>
 
 <script src="uye-formu.js?v=3" defer></script>
+<script src="sifre-goster.js" defer></script>
 </body>
 </html>
