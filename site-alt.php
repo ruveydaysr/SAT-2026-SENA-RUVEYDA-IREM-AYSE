@@ -1,5 +1,18 @@
 <?php
 /* Ortak kullanıcı sayfası alt bölümü. */
+$alt_cerez_oturumu = 'ziyaretci';
+if (session_status() === PHP_SESSION_ACTIVE && !empty($_SESSION['uye_id'])) {
+    $alt_oturum_imzasi = hash('sha256', session_id());
+    if (($_SESSION['cerez_oturumu']['imza'] ?? '') !== $alt_oturum_imzasi) {
+        $_SESSION['cerez_oturumu'] = [
+            'imza' => $alt_oturum_imzasi,
+            'anahtar' => bin2hex(random_bytes(16))
+        ];
+    }
+    $alt_cerez_oturumu = $_SESSION['cerez_oturumu']['anahtar'];
+} elseif (session_status() === PHP_SESSION_ACTIVE) {
+    unset($_SESSION['cerez_oturumu']);
+}
 $alt_en = ($dil ?? ($_SESSION['dil'] ?? 'tr')) === 'en';
 $alt_yazi = static function ($tr, $en) use ($alt_en) {
     return htmlspecialchars($alt_en ? $en : $tr, ENT_QUOTES, 'UTF-8');
@@ -44,13 +57,13 @@ $alt_yazi = static function ($tr, $en) use ($alt_en) {
     </div>
 </footer>
 
-<link rel="stylesheet" href="cerez-tercihleri.css?v=2">
-<section class="cerez-panel" aria-labelledby="cerez-baslik" data-cerez-panel hidden>
+<link rel="stylesheet" href="cerez-tercihleri.css?v=3">
+<section class="cerez-panel" aria-labelledby="cerez-baslik" data-cerez-panel data-cerez-oturumu="<?= htmlspecialchars($alt_cerez_oturumu, ENT_QUOTES, 'UTF-8') ?>" hidden>
     <h2 id="cerez-baslik" tabindex="-1"><?= $alt_yazi('Çerez tercihleri', 'Cookie preferences') ?></h2>
-    <p><?= $alt_yazi('Siteye giriş ve dil tercihi için gerekli çerezler kullanılır. İzin verirseniz iletişim sayfasındaki Google Haritalar yüklenir ve Google çerez kullanabilir. Tercihinizi sayfanın altından değiştirebilirsiniz.', 'Essential cookies support sign-in and language preferences. If you allow it, Google Maps loads on the contact page and Google may use cookies. You can change your choice in the footer.') ?></p>
+    <p><?= $alt_yazi('Siteye giriş ve dil tercihi için gerekli çerezler kullanılır. İzin verirseniz ana sayfadaki şehir haritası gösterilir ve iletişim sayfasındaki Google Haritalar yüklenir. Google çerez kullanabilir. Tercihinizi sayfanın altından değiştirebilirsiniz.', 'Essential cookies support sign-in and language preferences. If you allow maps, the city map appears on the home page and Google Maps loads on the contact page. Google may use cookies. You can change your choice in the footer.') ?></p>
     <div class="cerez-eylemler">
-        <button type="button" data-cerez-secim="ret"><?= $alt_yazi('Yalnızca gerekli olanlar', 'Essential only') ?></button>
-        <button type="button" data-cerez-secim="kabul"><?= $alt_yazi('Haritaya izin ver', 'Allow Google Maps') ?></button>
+        <button type="button" data-cerez-secim="ret"><?= $alt_yazi('İzin verme', 'Don’t allow') ?></button>
+        <button type="button" data-cerez-secim="kabul"><?= $alt_yazi('İzin ver', 'Allow') ?></button>
     </div>
 </section>
-<script src="cerez-tercihleri.js?v=2" defer></script>
+<script src="cerez-tercihleri.js?v=5" defer></script>

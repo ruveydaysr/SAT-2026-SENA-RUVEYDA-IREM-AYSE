@@ -812,9 +812,9 @@ if ($post_istegi && !$dil_degisti) {
         <h2 id="iletisim-harita-baslik"><?= iletisim_ceviri("Sorgun MYO Konumu", "Sorgun Vocational School Location") ?></h2>
         <p data-cerez-harita-bilgi><?= iletisim_ceviri("Haritayı görüntülemek için çerez tercihlerinden Google Haritalar’a izin verebilirsiniz.", "To view the map, allow Google Maps in your cookie preferences.") ?></p>
         <button type="button" class="cerez-ayar" data-cerez-ayar hidden><?= iletisim_ceviri("Çerez tercihleri", "Cookie preferences") ?></button>
-        <div data-cerez-harita></div>
+        <div data-cerez-harita hidden></div>
         <template data-cerez-harita-sablon>
-            <iframe src="https://maps.google.com/maps?q=Yozgat%20Bozok%20%C3%9Cniversitesi%20Sorgun%20Meslek%20Y%C3%BCksekokulu%2C%20Sorgun%2C%20Yozgat&amp;z=16&amp;output=embed"
+            <iframe data-src="https://maps.google.com/maps?q=Yozgat%20Bozok%20%C3%9Cniversitesi%20Sorgun%20Meslek%20Y%C3%BCksekokulu%2C%20Sorgun%2C%20Yozgat&amp;z=16&amp;output=embed"
                 title="<?= iletisim_ceviri("Sorgun Meslek Yüksekokulu haritası", "Map of Sorgun Vocational School") ?>"
                 loading="lazy" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
         </template>

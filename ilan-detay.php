@@ -113,8 +113,15 @@ $id = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
 $ilan = null;
 
 if ($id && $id > 0) {
+    $profil_foto_kolonu = mysqli_query(
+        $baglanti,
+        "SHOW COLUMNS FROM uyeler WHERE Field = 'profil_fotografi'"
+    );
+    $foto_secimi = mysqli_num_rows($profil_foto_kolonu) > 0 ? "u.profil_fotografi" : "NULL";
+    mysqli_free_result($profil_foto_kolonu);
+
     $sql = "SELECT i.*, u.ad_soyad AS sahip_adi,
-                   u.telefon AS sahip_telefon
+                   u.telefon AS sahip_telefon, $foto_secimi AS sahip_fotografi
             FROM ilanlar i
             LEFT JOIN uyeler u ON u.id = i.uye_id
             WHERE i.id = ?";
@@ -143,6 +150,12 @@ if ($id && $id > 0) {
 if (!$ilan) {
     http_response_code(404);
 }
+
+$sahip_fotografi = (string)($ilan["sahip_fotografi"] ?? "");
+$sahip_fotografi_var = preg_match(
+    '~\Auploads/profil-[a-f0-9]{32}\.(?:jpg|png|webp)\z~',
+    $sahip_fotografi
+) && is_file(__DIR__ . "/" . $sahip_fotografi);
 
 $baslik = $ilan
     ? (
@@ -604,6 +617,11 @@ $menu_kategorileri = [
             font-size: 26px;
         }
 
+        img.sahip-simge {
+            display: block;
+            object-fit: cover;
+        }
+
         .sahip-adi {
             margin: 0 0 10px;
             font-size: 19px;
@@ -999,7 +1017,11 @@ $menu_kategorileri = [
                     )) ?>
                 </h2>
 
-                <div class="sahip-simge" aria-hidden="true">👤</div>
+                <?php if ($sahip_fotografi_var): ?>
+                    <img class="sahip-simge" src="<?= guvenli($sahip_fotografi) ?>" alt="">
+                <?php else: ?>
+                    <div class="sahip-simge" aria-hidden="true">👤</div>
+                <?php endif; ?>
 
                 <h3 class="sahip-adi">
                     <?= guvenli(

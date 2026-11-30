@@ -1,29 +1,51 @@
 (() => {
     const panel = document.querySelector('[data-cerez-panel]');
+    if (!panel) return;
+
     const ayarDugmeleri = document.querySelectorAll('[data-cerez-ayar]');
-    const harita = document.querySelector('[data-cerez-harita]');
-    const depolamaAnahtari = 'aris-pati.cerez-tercihi.v1';
+    const sehirHaritasi = document.getElementById('harita-baslik')?.closest('section');
+    const haritaBolumu = document.querySelector('.iletisim-harita');
+    const harita = haritaBolumu?.querySelector('[data-cerez-harita]');
+    const bilgi = haritaBolumu?.querySelector('[data-cerez-harita-bilgi]');
+    const haritaSablonu = haritaBolumu?.querySelector('[data-cerez-harita-sablon]');
+    const eskiHarita = haritaBolumu?.querySelector('iframe[src*="maps.google."]');
+    const haritaOrnegi = haritaSablonu?.content.querySelector('iframe') ?? eskiHarita;
+    const haritaAdresi = haritaOrnegi?.dataset.src ?? haritaOrnegi?.getAttribute('src');
+
+    if (eskiHarita && !harita?.contains(eskiHarita)) {
+        eskiHarita.remove();
+    }
+    const depolamaAnahtari = 'aris-pati.cerez-tercihi.v2';
+    const oturum = panel.dataset.cerezOturumu;
     const baslik = panel.querySelector('h2');
-    let secim;
+    let secim = null;
     let acanDugme;
 
     try {
-        secim = localStorage.getItem(depolamaAnahtari);
+        const tercih = JSON.parse(sessionStorage.getItem(depolamaAnahtari));
+        if (tercih?.oturum === oturum) {
+            secim = tercih.secim;
+        }
     } catch {
         secim = null;
     }
 
     function haritayiGuncelle() {
-        if (!harita) return;
-
         const izinVar = secim === 'kabul';
-        const bilgi = document.querySelector('[data-cerez-harita-bilgi]');
-        bilgi.hidden = izinVar;
+        if (sehirHaritasi) sehirHaritasi.hidden = !izinVar;
+        if (bilgi) bilgi.hidden = izinVar;
+
+        const haritaHedefi = harita ?? haritaBolumu;
+        if (!haritaHedefi) return;
+
         if (!izinVar) {
-            harita.replaceChildren();
-        } else if (!harita.firstElementChild) {
-            const sablon = document.querySelector('[data-cerez-harita-sablon]');
-            harita.append(sablon.content.cloneNode(true));
+            haritaHedefi.querySelectorAll('iframe').forEach((cerceve) => cerceve.remove());
+            if (harita) harita.hidden = true;
+        } else if (haritaOrnegi && haritaAdresi && !haritaHedefi.querySelector('iframe')) {
+            const cerceve = haritaOrnegi.cloneNode(true);
+            cerceve.setAttribute('src', haritaAdresi);
+            haritaHedefi.append(cerceve);
+            if (harita) harita.hidden = false;
         }
     }
 
@@ -41,13 +63,13 @@
         dugme.addEventListener('click', () => {
             secim = dugme.dataset.cerezSecim;
             try {
-                localStorage.setItem(depolamaAnahtari, secim);
+                sessionStorage.setItem(depolamaAnahtari, JSON.stringify({ oturum, secim }));
             } catch {
                 // Tarayıcı depolamayı kapattıysa tercih bu sayfada uygulanır.
             }
             haritayiGuncelle();
             panel.hidden = true;
-            (acanDugme ?? ayarDugmeleri[0]).focus();
+            (acanDugme ?? ayarDugmeleri[0])?.focus();
             acanDugme = null;
         });
     });

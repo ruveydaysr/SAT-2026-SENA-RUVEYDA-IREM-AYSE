@@ -330,10 +330,16 @@ $secili_sehirler = array_values(
 $arama = filtre_degeri("arama");
 $cinsiyet = filtre_degeri("cinsiyet");
 $siralama = filtre_degeri("siralama");
-$min_yas = filtre_degeri("min_yas");
-$max_yas = filtre_degeri("max_yas");
+$yas_araligi = filtre_degeri("yas_araligi");
 $fotografli = filtre_degeri("fotografli") === "1";
 $filtre_hata = "";
+$yas_araliklari = [
+    "0-0" => ceviri("1 yaşından küçük", "Under 1 year old"),
+    "1-3" => ceviri("1–3 yaş", "1–3 years"),
+    "4-6" => ceviri("4–6 yaş", "4–6 years"),
+    "7-9" => ceviri("7–9 yaş", "7–9 years"),
+    "10-" => ceviri("10 yaş ve üzeri", "10 years and older")
+];
 
 if (!isset($siralamalar[$siralama])) {
     $siralama = "favori_azalan";
@@ -343,46 +349,47 @@ if (!in_array($cinsiyet, ["Dişi", "Erkek"], true)) {
     $cinsiyet = "";
 }
 
-/* Eski yaş filtreli bağlantılar */
-if ($min_yas === "" && $max_yas === "") {
-    $eski_yas = filtre_degeri("yas");
+/* Eski yaş filtreli bağlantıları aynı sınırlarla aç. */
+if (!array_key_exists("yas_araligi", $_GET)) {
+    $eski_min_yas = filtre_degeri("min_yas");
+    $eski_max_yas = filtre_degeri("max_yas");
 
-    if ($eski_yas === "yavru") {
-        $max_yas = "0";
-    } elseif ($eski_yas === "genc") {
-        $min_yas = "1";
-        $max_yas = "3";
-    } elseif ($eski_yas === "yetiskin") {
-        $min_yas = "4";
+    if ($eski_min_yas !== "" || $eski_max_yas !== "") {
+        $yas_araligi = $eski_min_yas . "-" . ($eski_max_yas === "10" ? "" : $eski_max_yas);
+        if ($yas_araligi === "-0") {
+            $yas_araligi = "0-0";
+        } elseif ($yas_araligi === "-") {
+            $yas_araligi = "";
+        }
+    } else {
+        $eski_araliklar = ["yavru" => "0-0", "genc" => "1-3", "yetiskin" => "4-"];
+        $yas_araligi = $eski_araliklar[filtre_degeri("yas")] ?? "";
     }
 }
 
-foreach ([$min_yas, $max_yas] as $deger) {
+$min_yas = "";
+$max_yas = "";
+
+if ($yas_araligi !== "") {
     if (
-        $deger !== ""
-        && filter_var(
-            $deger,
-            FILTER_VALIDATE_INT,
-            ["options" => ["min_range" => 0]]
-        ) === false
+        preg_match('/\A(10|[0-9])?-(10|[0-9])?\z/', $yas_araligi)
+        && $yas_araligi !== "-"
     ) {
-        $filtre_hata = ceviri(
-            "Yaş alanlarına sıfır veya daha büyük tam sayı giriniz.",
-            "Enter a whole number of zero or greater in the age fields."
-        );
+        [$min_yas, $max_yas] = explode("-", $yas_araligi);
     }
-}
 
-if (
-    $filtre_hata === ""
-    && $min_yas !== ""
-    && $max_yas !== ""
-    && (int)$min_yas > (int)$max_yas
-) {
-    $filtre_hata = ceviri(
-        "En küçük yaş, en büyük yaştan fazla olamaz.",
-        "The minimum age cannot be greater than the maximum age."
-    );
+    if (
+        ($min_yas === "" && $max_yas === "")
+        || ($min_yas !== "" && $max_yas !== "" && (int)$min_yas > (int)$max_yas)
+    ) {
+        $filtre_hata = ceviri("Geçerli bir yaş aralığı seçiniz.", "Select a valid age range.");
+    } elseif (!isset($yas_araliklari[$yas_araligi])) {
+        $yas_araliklari[$yas_araligi] = $min_yas === ""
+            ? ceviri($max_yas . " yaş ve altı", "Up to age " . $max_yas)
+            : ($max_yas === ""
+                ? ceviri($min_yas . " yaş ve üzeri", "Age " . $min_yas . " and older")
+                : ceviri($min_yas . "–" . $max_yas . " yaş", $min_yas . "–" . $max_yas . " years"));
+    }
 }
 
 /* Filtreli ilan sorgusu */
@@ -519,13 +526,34 @@ $ilanlar = veri_getir(
     $liste_parametreleri
 );
 
+$ilan_sahipleri = [];
+$sahip_idleri = array_values(array_unique(array_filter(
+    array_map(static fn($ilan) => (int)($ilan["uye_id"] ?? 0), $ilanlar)
+)));
+if ($sahip_idleri) {
+    $profil_foto_kolonu = mysqli_query(
+        $baglanti,
+        "SHOW COLUMNS FROM uyeler WHERE Field = 'profil_fotografi'"
+    );
+    $foto_secimi = mysqli_num_rows($profil_foto_kolonu) > 0
+        ? "profil_fotografi" : "NULL AS profil_fotografi";
+    mysqli_free_result($profil_foto_kolonu);
+
+    $yer_tutucular = implode(", ", array_fill(0, count($sahip_idleri), "?"));
+    $ilan_sahipleri = array_column(veri_getir(
+        $baglanti,
+        "SELECT id, ad_soyad, $foto_secimi FROM uyeler WHERE id IN ($yer_tutucular)",
+        str_repeat("i", count($sahip_idleri)),
+        $sahip_idleri
+    ), null, "id");
+}
+
 $sayfa_filtreleri = [
     "tur" => $turler,
     "sehir" => $secili_sehirler,
     "arama" => $arama,
     "cinsiyet" => $cinsiyet,
-    "min_yas" => $min_yas,
-    "max_yas" => $max_yas,
+    "yas_araligi" => $yas_araligi,
     "siralama" => $siralama
 ];
 
@@ -553,19 +581,9 @@ foreach ([
         $cinsiyet,
         cinsiyet_adi($cinsiyet)
     ],
-    "min_yas" => [
-        $min_yas,
-        ceviri(
-            "En az " . $min_yas . " yaş",
-            "Minimum age: " . $min_yas
-        )
-    ],
-    "max_yas" => [
-        $max_yas,
-        ceviri(
-            "En fazla " . $max_yas . " yaş",
-            "Maximum age: " . $max_yas
-        )
+    "yas_araligi" => [
+        $yas_araligi,
+        $yas_araliklari[$yas_araligi] ?? ceviri("Yaş Aralığı", "Age Range")
     ]
 ] as $alan => $bilgi) {
     if ($bilgi[0] !== "") {
@@ -872,27 +890,7 @@ $js_metinleri = [
             gap: 24px;
         }
 
-        .mobil-filtre-dugmesi { display: none; }
-
-        @media (max-width: 800px) {
-            .mobil-filtre-dugmesi:not([hidden]) {
-                display: block;
-                width: 100%;
-                min-height: 44px;
-                padding: 10px 16px;
-                border: 1px solid var(--cizgi);
-                border-radius: 9px;
-                background: var(--beyaz);
-                color: var(--koyu);
-                font: inherit;
-                font-weight: bold;
-                text-align: left;
-                cursor: pointer;
-            }
-
-            #ilan-filtreleri[data-kapali="true"] .filtre-panel { display: none; }
-        }
-
+        /* Filtreler sürekli açık */
         .filtre-panel {
             overflow: hidden;
             border: 1px solid var(--cizgi);
@@ -946,7 +944,7 @@ $js_metinleri = [
         }
 
         .filtre-icerik input[type="search"],
-        .yas-alanlari input {
+        .filtre-icerik select#yas_araligi {
             width: 100%;
             min-width: 0;
             min-height: 38px;
@@ -965,19 +963,6 @@ $js_metinleri = [
         .sehir-listesi {
             max-height: 210px;
             overflow-y: auto;
-        }
-
-        .yas-alanlari {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 8px;
-        }
-
-        .yas-alanlari label {
-            display: block;
-            margin-bottom: 5px;
-            color: var(--metin);
-            font-size: 11px;
         }
 
         .filtre-not {
@@ -1172,6 +1157,25 @@ $js_metinleri = [
             flex-direction: column;
             flex: 1;
             padding: 15px;
+        }
+
+        .ilan-baslik-satiri {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+        }
+
+        .ilan-sahip-avatar {
+            display: grid;
+            width: 32px;
+            height: 32px;
+            flex: 0 0 32px;
+            place-items: center;
+            border-radius: 50%;
+            background: #edf2e7;
+            color: var(--koyu);
+            object-fit: cover;
+            font-weight: bold;
         }
 
         .ilan-bilgi h3 {
@@ -1398,18 +1402,13 @@ $js_metinleri = [
             }
         }
 
-        .filtre-grup h3, .secenek, .filtre-icerik input,
-        .filtre-islemler button, .filtre-islemler a {
-            font-size: 14px;
-        }
-
         @media (prefers-reduced-motion: reduce) {
             .ilan-karti { transition: none; }
             .ilan-karti:hover { transform: none; }
         }
     </style>
 
-    <link rel="stylesheet" href="site-ust.css?v=20261124-1">
+    <link rel="stylesheet" href="site-ust.css?v=20261102-1">
     <link rel="stylesheet" href="site-alt.css?v=20261104-1">
 </head>
 
@@ -1464,12 +1463,9 @@ $js_metinleri = [
 
     <div class="liste-duzeni">
 
-        <aside id="ilan-filtreleri" aria-label="<?= guvenli(ceviri("Filtreler", "Filters")) ?>">
-            <button type="button" class="mobil-filtre-dugmesi" id="mobil-filtre"
-                    aria-controls="filtre-paneli" aria-expanded="false" hidden>
-                <?= guvenli(ceviri("Filtrele", "Filter listings")) ?>
-            </button>
-            <div class="filtre-panel" id="filtre-paneli">
+        <!-- Sürekli açık filtre bölümü -->
+        <aside aria-labelledby="filtre-baslik">
+            <div class="filtre-panel">
                 <h2 class="filtre-baslik" id="filtre-baslik">
                     <?= guvenli(ceviri("Filtreler", "Filters")) ?>
                 </h2>
@@ -1545,49 +1541,17 @@ $js_metinleri = [
 
                         <div class="filtre-grup">
                             <h3>
-                                <?= guvenli(ceviri("Yaş Aralığı", "Age Range")) ?>
+                                <label for="yas_araligi"><?= guvenli(ceviri("Yaş Aralığı", "Age Range")) ?></label>
                             </h3>
 
-                            <div class="yas-alanlari">
-                                <div>
-                                    <label for="min_yas">
-                                        <?= guvenli(ceviri("En küçük", "Minimum")) ?>
-                                    </label>
-
-                                    <input
-                                        type="number"
-                                        id="min_yas"
-                                        name="min_yas"
-                                        min="0"
-                                        step="1"
-                                        placeholder="<?= guvenli(ceviri("Örn. 0", "e.g. 0")) ?>"
-                                        value="<?= guvenli($min_yas) ?>"
-                                    >
-                                </div>
-
-                                <div>
-                                    <label for="max_yas">
-                                        <?= guvenli(ceviri("En büyük", "Maximum")) ?>
-                                    </label>
-
-                                    <input
-                                        type="number"
-                                        id="max_yas"
-                                        name="max_yas"
-                                        min="0"
-                                        step="1"
-                                        placeholder="<?= guvenli(ceviri("Örn. 5", "e.g. 5")) ?>"
-                                        value="<?= guvenli($max_yas) ?>"
-                                    >
-                                </div>
-                            </div>
-
-                            <p class="filtre-not">
-                                <?= guvenli(ceviri(
-                                    "Yaşlar yıl cinsindendir. 0, bir yaşından küçük dostlarımızı gösterir. Sınır koymak istemediğin alanı boş bırakabilirsin.",
-                                    "Ages are in years. 0 means under one year old. Leave a field empty if you do not want to set a limit."
-                                )) ?>
-                            </p>
+                            <select id="yas_araligi" name="yas_araligi">
+                                <option value=""><?= guvenli(ceviri("Tüm yaşlar", "All ages")) ?></option>
+                                <?php foreach ($yas_araliklari as $deger => $etiket): ?>
+                                    <option value="<?= guvenli($deger) ?>" <?= $yas_araligi === $deger ? "selected" : "" ?>>
+                                        <?= guvenli($etiket) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
                         </div>
 
                         <div class="filtre-grup">
@@ -1745,6 +1709,15 @@ $js_metinleri = [
                         [$foto, $temsili] = ilan_fotografi($ilan);
 
                         $ilan_id = (int)$ilan["id"];
+                        $ilan_sahibi = $ilan_sahipleri[(int)($ilan["uye_id"] ?? 0)] ?? null;
+                        $sahip_fotografi = (string)($ilan_sahibi["profil_fotografi"] ?? "");
+                        $sahip_fotografi_var = preg_match(
+                            '~\Auploads/profil-[a-f0-9]{32}\.(?:jpg|png|webp)\z~',
+                            $sahip_fotografi
+                        ) && is_file(__DIR__ . "/" . $sahip_fotografi);
+                        $sahip_adi = trim((string)($ilan_sahibi["ad_soyad"] ?? ""));
+                        preg_match('/^./u', $sahip_adi, $sahip_bas_harfi);
+                        $sahip_etiketi = ceviri("İlan sahibi", "Listing owner");
 
                         $hayvan_adi = $ilan["hayvan_adi"]
                             ?: ceviri("Can Dostumuz", "Our Companion");
@@ -1822,14 +1795,24 @@ $js_metinleri = [
                             </div>
 
                             <div class="ilan-bilgi">
-                                <h3>
-                                    <a
-                                        href="ilan-detay.php?id=<?= $ilan_id ?>"
-                                        title="<?= guvenli($kart_basligi) ?>"
-                                    >
-                                        <?= guvenli($kart_basligi) ?>
-                                    </a>
-                                </h3>
+                                <div class="ilan-baslik-satiri">
+                                    <?php if ($sahip_fotografi_var): ?>
+                                        <img class="ilan-sahip-avatar" src="<?= guvenli($sahip_fotografi) ?>"
+                                             alt="<?= guvenli($sahip_etiketi) ?>" width="32" height="32" loading="lazy">
+                                    <?php elseif ($ilan_sahibi): ?>
+                                        <span class="ilan-sahip-avatar" role="img" aria-label="<?= guvenli($sahip_etiketi) ?>">
+                                            <?= guvenli($sahip_bas_harfi[0] ?? "?") ?>
+                                        </span>
+                                    <?php endif; ?>
+                                    <h3>
+                                        <a
+                                            href="ilan-detay.php?id=<?= $ilan_id ?>"
+                                            title="<?= guvenli($kart_basligi) ?>"
+                                        >
+                                            <?= guvenli($kart_basligi) ?>
+                                        </a>
+                                    </h3>
+                                </div>
 
                                 <p class="kart-favori-sayisi" aria-live="polite">
                                     <span class="kalp-isaret" aria-hidden="true">♥</span>
@@ -1959,17 +1942,6 @@ const metinler = <?= json_encode(
     $js_metinleri,
     JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 ) ?>;
-
-const filtreDugmesi = document.getElementById("mobil-filtre");
-const filtreAlani = document.getElementById("ilan-filtreleri");
-filtreAlani.dataset.kapali = "true";
-filtreDugmesi.hidden = false;
-
-filtreDugmesi.addEventListener("click", function () {
-    const acik = this.getAttribute("aria-expanded") === "true";
-    this.setAttribute("aria-expanded", String(!acik));
-    filtreAlani.dataset.kapali = String(acik);
-});
 
 /* Şehir seçenekleri içinde arama */
 const sehirArama = document.getElementById("sehir-ara");

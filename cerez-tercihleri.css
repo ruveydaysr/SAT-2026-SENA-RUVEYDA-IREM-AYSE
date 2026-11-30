@@ -59,3 +59,7 @@
 .aris-footer [data-cerez-ayar][hidden] {
     display: none;
 }
+
+.harita-bolum[hidden] {
+    display: none !important;
+}
