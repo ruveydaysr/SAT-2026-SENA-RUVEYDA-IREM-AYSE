@@ -145,6 +145,9 @@ if (
         );
     } elseif (!giris_denemesine_izin_ver($baglanti, "uye", $email)) {
         $hata = giris_siniri_mesaji($dil === "en");
+        if (http_response_code() === 429) {
+            giris_siniri_sayacini_kaydet($baglanti, "uye", $email);
+        }
     } else {
         $sql = "SELECT id, ad_soyad, email, sifre
                 FROM uyeler
@@ -216,12 +219,15 @@ if (
             exit();
         }
 
+        giris_siniri_sayacini_kaydet($baglanti, "uye", $email);
         $hata = ceviri(
             "E-posta veya şifre yanlış.",
             "Incorrect email address or password."
         );
     }
 }
+
+$giris_kalan_sure = giris_siniri_kalan_sure("uye");
 
 $menu_kategorileri = [
     "Kedi" => "🐱",
@@ -448,21 +454,8 @@ $menu_kategorileri = [
             color: white;
         }
 
-        .giris-alani {
-            display: flex;
-            flex: 1;
-            align-items: center;
-            justify-content: center;
-            padding: 24px 20px;
-            background: #879273 url("images/anasayfa-kapak.png") center top / 100% auto no-repeat;
-        }
-
         .giris-kart {
-            width: 100%;
-            position: relative;
-            box-sizing: border-box;
-            max-width: 380px;
-            padding: 24px 26px;
+            padding: 35px;
             border: 1px solid #ded6c6;
             border-radius: 16px;
             background: #fffdf8;
@@ -604,54 +597,19 @@ $menu_kategorileri = [
                 font-size: 25px;
             }
         }
-        @media (min-width: 801px) {
-            .giris-alani {
-                position: relative;
-                isolation: isolate;
-                box-sizing: border-box;
-                min-height: calc(100vw / 3);
-                background-image: none;
-            }
-
-            /* Görseli esnetmeden hayvanları kartın iki yanında tut. */
-            .giris-alani::before,
-            .giris-alani::after {
-                content: "";
-                position: absolute;
-                z-index: -1;
-                top: 0;
-                bottom: 0;
-                width: 50%;
-                background: url("images/anasayfa-kapak.png") left center / auto 100% no-repeat;
-            }
-
-            .giris-alani::before {
-                left: 0;
-            }
-
-            .giris-alani::after {
-                right: 0;
-                background-position: right center;
-            }
-        }
-
-        @media (max-width: 800px) {
-            .giris-alani {
-                padding: 35vw 16px 28px;
-            }
-        }
     </style>
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
-<link rel="stylesheet" href="sifre-goster.css">
+<link rel="stylesheet" href="sifre-goster.css?v=2">
+<link rel="stylesheet" href="hesap-karti.css?v=2">
 </head>
 
 <body class="giris-sayfasi">
 
 <?php require __DIR__ . "/site-ust.php"; ?>
 
-<main class="giris-alani">
-    <div class="giris-kart">
+<main class="hesap-arkaplani">
+    <div class="giris-kart hesap-karti">
         <img
             src="images/aris-logoo.png"
             alt="<?= guvenli(ceviri(
@@ -680,7 +638,12 @@ $menu_kategorileri = [
             </p>
         <?php endif; ?>
 
-        <?php if ($hata !== ""): ?>
+        <?php if ($giris_kalan_sure > 0 && http_response_code() !== 503): ?>
+            <p class="giris-hata" role="status" data-giris-sayaci="<?= $giris_kalan_sure ?>">
+                <?= guvenli($dil === "en" ? "Too many sign-in attempts. Try again in" : "Çok fazla giriş denemesi yapıldı. Tekrar denemek için bekleyin:") ?>
+                <strong data-giris-suresi><?= gmdate("i:s", $giris_kalan_sure === 180 ? 179 : $giris_kalan_sure) ?></strong>
+            </p>
+        <?php elseif ($hata !== ""): ?>
             <p class="giris-hata" role="alert">
                 <?= guvenli($hata) ?>
             </p>
@@ -733,7 +696,7 @@ $menu_kategorileri = [
             </label>
 
             <input
-                type="password" data-sifre-goster
+                type="password" data-sifre-goster="simge"
                 id="sifre"
                 name="sifre"
                 autocomplete="current-password"
@@ -773,6 +736,7 @@ $menu_kategorileri = [
 
 <?php require __DIR__ . "/site-alt.php"; ?>
 
-<script src="sifre-goster.js" defer></script>
+<script src="sifre-goster.js?v=2" defer></script>
+<script src="giris-sayaci.js?v=2" defer></script>
 </body>
 </html>

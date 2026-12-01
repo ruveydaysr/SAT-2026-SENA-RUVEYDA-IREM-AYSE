@@ -27,6 +27,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $hata = admin_t("Kullanıcı adı veya şifre yanlış.");
     } elseif (!giris_denemesine_izin_ver($baglanti, "admin", $kullanici_adi)) {
         $hata = giris_siniri_mesaji($admin_dil === "en");
+        if (http_response_code() === 429) {
+            giris_siniri_sayacini_kaydet($baglanti, "admin", $kullanici_adi);
+        }
     } else {
         $sorgu = mysqli_prepare(
             $baglanti,
@@ -92,10 +95,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 ? "The code could not be sent. Check your email settings and try again in a minute."
                 : "Kod gönderilemedi. E-posta ayarlarını kontrol edip bir dakika sonra tekrar dene.";
         } else {
+            giris_siniri_sayacini_kaydet($baglanti, "admin", $kullanici_adi);
             $hata = admin_t("Kullanıcı adı veya şifre yanlış.");
         }
     }
 }
+$giris_kalan_sure = giris_siniri_kalan_sure("admin");
+
 ?>
 
 <!DOCTYPE html>
@@ -181,101 +187,75 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             background: #e6eddf;
         }
 
-        .giris-ana {
-            display: flex;
-            flex: 1;
-            align-items: center;
-            justify-content: center;
-            padding: 24px 20px;
-            background: #879273 url("../images/anasayfa-kapak.png") center top / 100% auto no-repeat;
-        }
-
-        .giris-kart {
+        .giris {
             width: 100%;
-            position: relative;
-            box-sizing: border-box;
             max-width: 380px;
-            padding: 24px 26px;
+            padding: 26px;
             border: 1px solid #ded6c6;
-            border-radius: 16px;
-            background: #fffdf8;
+            border-radius: 18px;
+            background: rgba(255, 253, 248, 0.97);
+            text-align: center;
+            box-shadow: 0 15px 45px rgba(20, 40, 25, 0.22);
         }
 
-        .giris-kart > img {
+        .giris-logo-resim {
             display: block;
-            width: 60px;
-            height: 60px;
-            margin: 0 auto 20px;
+            width: 65px;
+            height: 65px;
+            margin: 0 auto 14px;
             object-fit: contain;
         }
 
-        .giris-kart h1 {
-            margin: 0 0 12px;
-            font-size: 28px;
-            line-height: 1.4;
-            text-align: center;
+        .giris h1 {
+            margin: 0 0 10px;
+            font-size: 25px;
         }
 
         .giris-aciklama {
-            margin: 0 0 25px;
+            margin: 8px 0 22px;
             color: #687361;
-            font-size: 14px;
-            line-height: 1.7;
-            text-align: center;
+            font-size: 13px;
+            line-height: 1.6;
         }
 
-        .giris-kart label {
+        .giris form {
+            display: grid;
+            gap: 16px;
+            text-align: left;
+        }
+
+        .giris label {
             display: block;
-            margin: 18px 0 8px;
+            margin-bottom: 8px;
             font-size: 14px;
             font-weight: bold;
         }
 
-        .giris-kart input:not([type="hidden"]) {
-            display: block;
+        .giris input {
             width: 100%;
-            min-height: 45px;
-            padding: 12px;
-            border: 1px solid #d6d0c2;
-            border-radius: 8px;
+            padding: 12px 14px;
+            border: 1px solid #d6d9c9;
+            border-radius: 9px;
             background: white;
             color: #284b32;
-            font-size: 14px;
+            font: inherit;
         }
 
-        .giris-kart input:focus {
-            border-color: #426b46;
-            outline: 2px solid #d5e2cd;
-            outline-offset: 1px;
-        }
-
-        .giris-buton {
-            display: block;
+        .giris button {
             width: 100%;
-            min-height: 45px;
-            margin-top: 25px;
-            padding: 12px;
+            margin-top: 4px;
+            padding: 13px;
             border: 0;
-            border-radius: 8px;
+            border-radius: 9px;
             background: #426b46;
             color: white;
-            font-size: 15px;
+            font: inherit;
             font-weight: bold;
             cursor: pointer;
         }
 
-        .giris-buton:hover {
+        .giris button:hover {
             background: #284b32;
-        }
-
-        .hata {
-            padding: 13px 15px;
-            border: 1px solid #e1bdb5;
-            border-radius: 8px;
-            background: #fff0ec;
-            color: #8c3931;
-            font-size: 14px;
-            line-height: 1.6;
         }
 
         input:focus-visible,
@@ -283,6 +263,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         a:focus-visible {
             outline: 2px solid #426b46;
             outline-offset: 3px;
+        }
+
+        .hata {
+            margin: 0 0 20px;
+            padding: 12px;
+            border: 1px solid #edccc7;
+            border-radius: 8px;
+            background: #f9ecea;
+            color: #a63c35;
+            font-size: 14px;
         }
 
         @media (max-width: 650px) {
@@ -304,57 +294,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 margin-left: 0 !important;
             }
 
-            .giris-kart {
-                padding: 25px;
-            }
-
-            .giris-kart h1 {
-                font-size: 25px;
-            }
-        }
-        @media (min-width: 801px) {
-            .giris-ana {
-                position: relative;
-                isolation: isolate;
-                box-sizing: border-box;
-                /* Giriş ekranıyla aynı görsel yüksekliği, form uzadığında sabit kalır. */
-                --admin-gorsel-yuksekligi: max(637px, calc(100vw / 3));
-                min-height: var(--admin-gorsel-yuksekligi);
-                align-items: flex-start;
-                background: #e3cab1;
-            }
-
-            /* Görseli esnetmeden hayvanları kartın iki yanında tut. */
-            .giris-ana::before,
-            .giris-ana::after {
-                content: "";
-                position: absolute;
-                z-index: -1;
-                top: 0;
-                width: 50%;
-                height: var(--admin-gorsel-yuksekligi);
-                background: url("../images/anasayfa-kapak.png") left top / auto 100% no-repeat;
-            }
-
-            .giris-ana::before {
-                left: 0;
-            }
-
-            .giris-ana::after {
-                right: 0;
-                background-position: right top;
-            }
-        }
-
-        @media (max-width: 800px) {
-            .giris-ana {
-                padding: 35vw 16px 28px;
+            .giris {
+                padding: 24px 20px;
             }
         }
     </style>
 <link rel="stylesheet" href="../site-ust.css?v=20261102-1">
 <link rel="stylesheet" href="admin-ust.css?v=20261102-1">
-<link rel="stylesheet" href="../sifre-goster.css">
+<link rel="stylesheet" href="../sifre-goster.css?v=2">
+<link rel="stylesheet" href="../hesap-karti.css?v=2">
+<link rel="stylesheet" href="../site-alt.css?v=20261104-1">
 </head>
 
 <body>
@@ -367,15 +316,16 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     </div>
 </header>
 
-<main class="giris-ana">
+<main class="hesap-arkaplani">
 
-    <section class="giris-kart" aria-labelledby="giris-baslik">
+    <section class="giris hesap-karti" aria-labelledby="giris-baslik">
 
         <img
             src="../images/aris-logoo.png"
             alt=""
-            width="60"
-            height="60"
+            class="giris-logo-resim"
+            width="65"
+            height="65"
         >
 
         <h1 id="giris-baslik">
@@ -388,7 +338,12 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             )) ?>
         </p>
 
-        <?php if ($hata !== ""): ?>
+        <?php if ($giris_kalan_sure > 0 && http_response_code() !== 503): ?>
+            <p class="hata" role="status" data-giris-sayaci="<?= $giris_kalan_sure ?>">
+                <?= admin_h($admin_dil === "en" ? "Too many sign-in attempts. Try again in" : "Çok fazla giriş denemesi yapıldı. Tekrar denemek için bekleyin:") ?>
+                <strong data-giris-suresi><?= gmdate("i:s", $giris_kalan_sure === 180 ? 179 : $giris_kalan_sure) ?></strong>
+            </p>
+        <?php elseif ($hata !== ""): ?>
             <p class="hata" role="alert">
                 <?= admin_h($hata) ?>
             </p>
@@ -418,7 +373,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 </label>
 
                 <input
-                    type="password" data-sifre-goster
+                    type="password" data-sifre-goster="simge"
                     id="sifre"
                     name="sifre"
                     placeholder="<?= admin_h(admin_t('Şifrenizi yazınız')) ?>"
@@ -427,7 +382,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 >
             </div>
 
-            <button class="giris-buton" type="submit" name="giris" value="1">
+            <button type="submit" name="giris" value="1">
                 <?= admin_h(admin_t("Giriş Yap")) ?>
             </button>
 
@@ -437,6 +392,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 </main>
 
-<script src="../sifre-goster.js" defer></script>
+<?php
+$alt_site_yolu = "../";
+$alt_dil = $admin_dil;
+require __DIR__ . "/../site-alt.php";
+?>
+
+<script src="../sifre-goster.js?v=2" defer></script>
+<script src="../giris-sayaci.js?v=2" defer></script>
 </body>
 </html>

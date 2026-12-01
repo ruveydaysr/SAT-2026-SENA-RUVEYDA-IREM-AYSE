@@ -1,0 +1,62 @@
+.hesap-karti {
+    box-sizing: border-box;
+    width: 100%;
+    max-width: 380px;
+    min-height: 720px;
+    padding: 24px 26px;
+    border-radius: 16px;
+}
+
+@media (max-width: 800px) {
+    .hesap-karti {
+        padding-inline: 20px;
+    }
+}
+
+.hesap-arkaplani {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 24px 20px;
+    background: #879273 url("images/anasayfa-kapak.png") center top / 100% auto no-repeat;
+}
+
+@media (min-width: 801px) {
+    .hesap-arkaplani {
+        position: relative;
+        isolation: isolate;
+        box-sizing: border-box;
+        --hesap-gorsel-yuksekligi: max(637px, calc(100vw / 3));
+        min-height: var(--hesap-gorsel-yuksekligi);
+        align-items: flex-start;
+        background: #e3cab1;
+    }
+
+    /* Görseli esnetmeden hayvanları kartın iki yanında tut. */
+    .hesap-arkaplani::before,
+    .hesap-arkaplani::after {
+        content: "";
+        position: absolute;
+        z-index: -1;
+        top: 0;
+        width: 50%;
+        height: var(--hesap-gorsel-yuksekligi);
+        background: url("images/anasayfa-kapak.png") left top / auto 100% no-repeat;
+    }
+
+    .hesap-arkaplani::before {
+        left: 0;
+    }
+
+    .hesap-arkaplani::after {
+        right: 0;
+        background-position: right top;
+    }
+}
+
+@media (max-width: 800px) {
+    .hesap-arkaplani {
+        padding: 35vw 16px 28px;
+    }
+}

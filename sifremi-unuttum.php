@@ -31,7 +31,7 @@ if ($istek === 'GET' && array_key_exists('token', $_GET)) {
 }
 
 $_SESSION['sifirlama_csrf'] ??= bin2hex(random_bytes(32));
-$bildirim = $yazi('E-posta kayıtlıysa şifre sıfırlama bağlantısı gönderilir.', 'If the email is registered, a password reset link will be sent.');
+$eposta_kontrolu = $istek === 'GET' && ($_GET['durum'] ?? null) === 'eposta';
 $gecersiz = $yazi('Bu bağlantı geçersiz, kullanılmış veya süresi dolmuş. Yeni bir bağlantı isteyebilirsiniz.', 'This link is invalid, used, or expired. You can request a new link.');
 $mesaj = '';
 $hesap = null;
@@ -77,7 +77,6 @@ try {
             if (strlen($email) > 150 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $mesaj = $yazi('Geçerli bir e-posta adresi giriniz.', 'Enter a valid email address.');
             } else {
-                $mesaj = $bildirim;
                 if (time() - ($_SESSION['sifirlama_gonderim'] ?? 0) >= 60
                     && giris_denemesine_izin_ver($baglanti, 'sifre-sifirlama', $email)) {
                     $_SESSION['sifirlama_gonderim'] = time();
@@ -123,6 +122,11 @@ try {
                         }
                     }
                 }
+                if (http_response_code() !== 503) {
+                    header('Location: sifremi-unuttum.php?durum=eposta', true, 303);
+                    exit();
+                }
+                $mesaj = $yazi('İşlem şu anda yapılamıyor. Daha sonra tekrar deneyiniz.', 'This service is temporarily unavailable. Please try again later.');
             }
         } elseif ($islem === 'yenile' && $hesap) {
             $sifre = is_string($_POST['sifre'] ?? null) ? $_POST['sifre'] : '';
@@ -175,12 +179,14 @@ $baslik = $hesap ? $yazi('Yeni Şifre Belirle', 'Set a New Password') : $yazi('�
     <title><?= $h($baslik) ?> – Aris Pati Yuvası</title>
     <link rel="stylesheet" href="site-ust.css">
     <link rel="stylesheet" href="site-alt.css">
-    <link rel="stylesheet" href="sifre-goster.css">
+    <link rel="stylesheet" href="sifre-goster.css?v=2">
     <style>
         body { margin: 0; background: #f5f8f4; color: #183a2b; font-family: system-ui, sans-serif; }
         .sifirlama { box-sizing: border-box; max-width: 29rem; margin: 3rem auto; padding: 1.5rem; border-radius: 1rem; background: white; }
         .sifirlama label, .sifirlama input { display: block; }
         .sifirlama input { box-sizing: border-box; width: 100%; margin: .35rem 0 1rem; padding: .75rem; border: 1px solid #73877b; border-radius: .4rem; font: inherit; }
+        .sifirlama .sifre-simgeli { margin: .35rem 0 1rem; }
+        .sifirlama .sifre-simgeli input { margin: 0; }
         .sifirlama [type=submit] { background: #24553e; color: white; border: 0; padding: .75rem 1rem; border-radius: .4rem; font: inherit; cursor: pointer; }
         .sifirlama a { color: #24553e; }
     </style>
@@ -191,6 +197,12 @@ $baslik = $hesap ? $yazi('Yeni Şifre Belirle', 'Set a New Password') : $yazi('�
     <h1><?= $h($baslik) ?></h1>
     <?php if ($tamamlandi): ?>
         <p role="status"><?= $h($yazi('Şifreniz güncellendi. Yeni şifrenizle giriş yapabilirsiniz.', 'Your password was updated. You can now sign in with your new password.')) ?></p>
+    <?php elseif ($eposta_kontrolu && !$hesap): ?>
+        <p role="status"><strong><?= $h($yazi('E-postanızı kontrol ediniz.', 'Check your email.')) ?></strong></p>
+        <p><?= $h($yazi(
+            'Adresiniz kayıtlıysa şifre sıfırlama bağlantısı e-postanıza gönderilir. Gelen kutusunda bulamazsanız spam klasörüne de bakınız.',
+            'If your address is registered, a password reset link will be sent to it. Check your spam folder if you cannot find it in your inbox.'
+        )) ?></p>
     <?php else: ?>
         <?php if ($mesaj !== ''): ?>
             <p role="status"><?= $h($mesaj) ?></p>
@@ -199,9 +211,9 @@ $baslik = $hesap ? $yazi('Yeni Şifre Belirle', 'Set a New Password') : $yazi('�
             <input type="hidden" name="csrf" value="<?= $h($_SESSION['sifirlama_csrf']) ?>">
             <?php if ($hesap): ?>
                 <label for="yeni-sifre"><?= $h($yazi('Yeni şifre', 'New password')) ?></label>
-                <input id="yeni-sifre" name="sifre" type="password" autocomplete="new-password" minlength="8" maxlength="72" data-sifre-goster required>
+                <input id="yeni-sifre" name="sifre" type="password" autocomplete="new-password" minlength="8" maxlength="72" data-sifre-goster="simge" required>
                 <label for="sifre-tekrar"><?= $h($yazi('Yeni şifre tekrar', 'Confirm new password')) ?></label>
-                <input id="sifre-tekrar" name="sifre_tekrar" type="password" autocomplete="new-password" minlength="8" maxlength="72" data-sifre-goster required>
+                <input id="sifre-tekrar" name="sifre_tekrar" type="password" autocomplete="new-password" minlength="8" maxlength="72" data-sifre-goster="simge" required>
                 <button type="submit" name="islem" value="yenile"><?= $h($yazi('Şifreyi güncelle', 'Update password')) ?></button>
             <?php else: ?>
                 <label for="email"><?= $h($yazi('E-posta adresi', 'Email address')) ?></label>
@@ -213,6 +225,6 @@ $baslik = $hesap ? $yazi('Yeni Şifre Belirle', 'Set a New Password') : $yazi('�
     <p><a href="giris.php"><?= $h($yazi('Girişe dön', 'Back to sign in')) ?></a></p>
 </main>
 <?php require __DIR__ . '/site-alt.php'; ?>
-<script src="sifre-goster.js" defer></script>
+<script src="sifre-goster.js?v=2" defer></script>
 </body>
 </html>

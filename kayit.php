@@ -64,6 +64,8 @@ if (
     $_SESSION["kayit_token"] = bin2hex(random_bytes(32));
 }
 
+$kvkk_okundu = $post_istegi && !$dil_degisti && ($_POST["kvkk_okundu"] ?? null) === "1";
+
 /* Dil değiştirme isteği hesap oluşturmaz. */
 if ($post_istegi && !$dil_degisti) {
     $sifre = is_string($_POST["sifre"] ?? null)
@@ -107,6 +109,11 @@ if ($post_istegi && !$dil_degisti) {
         $mesaj = ceviri(
             "Seçtiğiniz ülke için geçerli bir telefon numarası giriniz.",
             "Enter a valid phone number for the selected country."
+        );
+    } elseif (!$kvkk_okundu) {
+        $mesaj = ceviri(
+            "Lütfen KVKK Aydınlatma Metni’ni okuduğunuzu işaretleyiniz.",
+            "Please confirm that you have read the Personal Data Notice."
         );
     } else {
         $kontrol = null;
@@ -285,15 +292,6 @@ if ($post_istegi && !$dil_degisti) {
             background: #e6eddf;
         }
 
-        .kayit-alani {
-            display: flex;
-            flex: 1;
-            align-items: center;
-            justify-content: center;
-            padding: 24px 20px;
-            background: #879273 url("images/anasayfa-kapak.png") center top / 100% auto no-repeat;
-        }
-
         .kayit-kart {
             width: 100%;
             position: relative;
@@ -343,7 +341,7 @@ if ($post_istegi && !$dil_degisti) {
             font-weight: bold;
         }
 
-        .kayit-kart input:not([type="hidden"]) {
+        .kayit-kart input:not([type="hidden"]):not([type="checkbox"]) {
             display: block;
             width: 100%;
             min-height: 45px;
@@ -456,70 +454,79 @@ if ($post_istegi && !$dil_degisti) {
             }
         }
         .kayit-kart .kayit-kvkk {
-            margin: 8px 0 0;
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            margin: 12px 0 0;
             font-size: 14px;
+            font-weight: normal;
+            line-height: 1.5;
+        }
+
+        .kayit-kvkk input {
+            flex: none;
+            width: 16px;
+            height: 16px;
+            margin: 2px 0 0;
+            accent-color: #426b46;
+        }
+
+        .kayit-kvkk label {
+            display: inline;
+            margin: 0;
+            font: inherit;
+            cursor: pointer;
+        }
+
+        .kvkk-pencere {
+            box-sizing: border-box;
+            width: min(560px, calc(100% - 32px));
+            max-height: 80vh;
+            overflow: auto;
+            padding: 24px;
+            border: 1px solid #ded6c6;
+            border-radius: 16px;
+            background: #fffdf8;
+            color: #284b32;
+            line-height: 1.6;
+        }
+
+        .kvkk-pencere::backdrop {
+            background: rgba(20, 40, 25, 0.55);
+        }
+
+        .kvkk-pencere h2 {
+            font-size: 20px;
+            margin-top: 0;
+        }
+
+        .kvkk-pencere button {
+            width: auto;
+            padding-inline: 24px;
         }
 
         .kayit-kvkk a {
             color: #426b46;
         }
 
-        .kayit-kart #sifre {
+        .kayit-kart .sifre-simgeli {
             margin-bottom: 6px;
         }
 
-        @media (min-width: 801px) {
-            .kayit-alani {
-                position: relative;
-                isolation: isolate;
-                box-sizing: border-box;
-                /* Giriş ekranıyla aynı görsel yüksekliği, form uzadığında sabit kalır. */
-                --kayit-gorsel-yuksekligi: max(637px, calc(100vw / 3));
-                min-height: var(--kayit-gorsel-yuksekligi);
-                align-items: flex-start;
-                background: #e3cab1;
-            }
-
-            /* Görseli esnetmeden hayvanları kartın iki yanında tut. */
-            .kayit-alani::before,
-            .kayit-alani::after {
-                content: "";
-                position: absolute;
-                z-index: -1;
-                top: 0;
-                width: 50%;
-                height: var(--kayit-gorsel-yuksekligi);
-                background: url("images/anasayfa-kapak.png") left top / auto 100% no-repeat;
-            }
-
-            .kayit-alani::before {
-                left: 0;
-            }
-
-            .kayit-alani::after {
-                right: 0;
-                background-position: right top;
-            }
-        }
-
-        @media (max-width: 800px) {
-            .kayit-alani {
-                padding: 35vw 16px 28px;
-            }
-        }
     </style>
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
 <link rel="stylesheet" href="uye-telefon.css">
-<link rel="stylesheet" href="sifre-goster.css">
+<link rel="stylesheet" href="sifre-goster.css?v=2">
+<link rel="stylesheet" href="hesap-karti.css?v=2">
 </head>
 
 <body>
 
 <?php require __DIR__ . "/site-ust.php"; ?>
 
-<main class="kayit-alani">
-    <section class="kayit-kart" aria-labelledby="kayit-baslik">
+<main class="hesap-arkaplani">
+    <section class="kayit-kart hesap-karti" aria-labelledby="kayit-baslik">
         <img
             src="images/aris-logoo.png"
             alt=""
@@ -612,7 +619,7 @@ if ($post_istegi && !$dil_degisti) {
             </label>
 
             <input
-                type="password" data-sifre-goster
+                type="password" data-sifre-goster="simge"
                 id="sifre"
                 name="sifre"
                 placeholder="<?= guvenli(ceviri(
@@ -623,7 +630,13 @@ if ($post_istegi && !$dil_degisti) {
                 required
             >
 
-            <p class="kayit-kvkk"><a href="kvkk.php" target="_blank" rel="noopener"><?= $dil === "en" ? "Personal Data Notice" : "KVKK Aydınlatma Metni" ?></a></p>
+            <div class="kayit-kvkk">
+                <input type="checkbox" id="kvkk-okundu" aria-labelledby="kvkk-okundu-metni" name="kvkk_okundu" value="1" required<?= $kvkk_okundu ? ' checked' : '' ?>>
+                <span id="kvkk-okundu-metni">
+                    <?php if ($dil === "en"): ?><label for="kvkk-okundu">I have read the</label><?php endif; ?>
+                    <a href="kvkk.php" id="kvkk-metnini-ac" target="_blank" rel="noopener"><?= guvenli(ceviri("KVKK Aydınlatma Metni", "Personal Data Notice")) ?></a><label for="kvkk-okundu"><?= $dil === "en" ? '.' : '’ni okudum.' ?></label>
+                </span>
+            </div>
             <button
                 type="submit"
                 name="kayit"
@@ -647,9 +660,18 @@ if ($post_istegi && !$dil_degisti) {
     </section>
 </main>
 
+<dialog id="kvkk-pencere" class="kvkk-pencere" aria-labelledby="kvkk-baslik">
+    <h2 id="kvkk-baslik" tabindex="-1" autofocus><?= guvenli(ceviri("KVKK Aydınlatma Metni", "Personal Data Notice")) ?></h2>
+    <?php require __DIR__ . "/kvkk-metin.php"; ?>
+    <form method="dialog">
+        <button type="submit" class="kayit-buton"><?= guvenli(ceviri("Kapat", "Close")) ?></button>
+    </form>
+</dialog>
+
 <?php require __DIR__ . "/site-alt.php"; ?>
 
 <script src="uye-formu.js?v=3" defer></script>
-<script src="sifre-goster.js" defer></script>
+<script src="sifre-goster.js?v=2" defer></script>
+<script src="kvkk-pencere.js" defer></script>
 </body>
 </html>

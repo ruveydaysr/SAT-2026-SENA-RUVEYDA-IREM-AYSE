@@ -55,7 +55,7 @@
             olay.preventDefault();
             acanDugme = dugme;
             panel.hidden = false;
-            baslik.focus();
+            baslik.focus({ preventScroll: true });
         });
     });
 
@@ -69,7 +69,7 @@
             }
             haritayiGuncelle();
             panel.hidden = true;
-            (acanDugme ?? ayarDugmeleri[0])?.focus();
+            acanDugme?.focus({ preventScroll: true });
             acanDugme = null;
         });
     });

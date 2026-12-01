@@ -11,3 +11,54 @@
     font: inherit;
     cursor: pointer;
 }
+
+.sifre-simgeli {
+    display: grid;
+}
+
+.sifre-simgeli input[data-sifre-goster="simge"],
+.kayit-kart .sifre-simgeli input[data-sifre-goster="simge"] {
+    grid-area: 1 / 1;
+    padding-inline-end: 48px;
+}
+
+.sifre-simgeli .sifre-goster {
+    grid-area: 1 / 1;
+    z-index: 1;
+    align-self: center;
+    justify-self: end;
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    margin: 0 4px 0 0;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #647063;
+}
+
+.sifre-simgeli .sifre-goster:hover {
+    background: #eaf2e4;
+    color: #284b32;
+}
+
+.sifre-simgeli .sifre-goster:focus-visible {
+    outline: 2px solid #426b46;
+    outline-offset: -2px;
+}
+
+.sifre-simgeli svg {
+    width: 19px;
+    height: 19px;
+    pointer-events: none;
+}
+
+.sifre-simgeli .sifre-simge-cizgi {
+    visibility: hidden;
+}
+
+.sifre-simgeli .sifre-acik .sifre-simge-cizgi {
+    visibility: visible;
+}
