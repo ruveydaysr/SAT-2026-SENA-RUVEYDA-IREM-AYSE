@@ -93,26 +93,26 @@ function onay_metni($tr, $en)
     ));
 }
 
-function dil_linki($yeni_dil, $id)
-{
-    $parametreler = ["lang" => $yeni_dil];
-
-    if ($id && $id > 0) {
-        $parametreler["id"] = (int)$id;
-    }
-
-    return "ilan-detay.php?" . http_build_query($parametreler);
-}
-
-$admin_mi = isset($_SESSION["admin"])
-    && ($_GET["gorunum"] ?? null) === "yonetim";
+$eski_adres = array_key_exists("id", $_GET) || array_key_exists("ilan", $_GET);
+$secili_ilan = $_SESSION["aris_secili_ilan"] ?? [];
+$yonetim_gorunumu = $eski_adres
+    ? ($_GET["gorunum"] ?? null) === "yonetim"
+    : ($secili_ilan["yonetim"] ?? false);
+$admin_mi = isset($_SESSION["admin"]) && $yonetim_gorunumu;
 $uye_id = (int)($_SESSION["uye_id"] ?? 0);
 
-$id = filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
+$ilan_kodu = $_GET["ilan"] ?? null;
+$kod_var = array_key_exists("ilan", $_GET);
+$kod_gecerli = is_string($ilan_kodu) && preg_match('/\A[a-f0-9]{24}\z/', $ilan_kodu);
+
+$id = $secili_ilan["id"] ?? null;
+if ($eski_adres) {
+    $id = $kod_var ? null : filter_input(INPUT_GET, "id", FILTER_VALIDATE_INT);
+}
 
 $ilan = null;
 
-if ($id && $id > 0) {
+if ($kod_gecerli || $id > 0) {
     $profil_foto_kolonu = mysqli_query(
         $baglanti,
         "SHOW COLUMNS FROM uyeler WHERE Field = 'profil_fotografi'"
@@ -120,11 +120,18 @@ if ($id && $id > 0) {
     $foto_secimi = mysqli_num_rows($profil_foto_kolonu) > 0 ? "u.profil_fotografi" : "NULL";
     mysqli_free_result($profil_foto_kolonu);
 
+    // Önceki ilan kodlu bağlantıları da destekle.
+    $ilan_kosulu = $kod_gecerli
+        ? "LEFT(SHA2(CONCAT('aris-pati-ilan:', i.id), 256), 24) = ?"
+        : "i.id = ?";
+    $ilan_anahtari = $kod_gecerli ? $ilan_kodu : $id;
+    $anahtar_turu = $kod_gecerli ? "s" : "i";
+
     $sql = "SELECT i.*, u.ad_soyad AS sahip_adi,
                    u.telefon AS sahip_telefon, $foto_secimi AS sahip_fotografi
             FROM ilanlar i
             LEFT JOIN uyeler u ON u.id = i.uye_id
-            WHERE i.id = ?";
+            WHERE $ilan_kosulu";
 
     if (!$admin_mi) {
         $sql .= " AND (i.durum = 'Onaylandı' OR (i.uye_id > 0 AND i.uye_id = ?))";
@@ -135,9 +142,9 @@ if ($id && $id > 0) {
     $sorgu = mysqli_prepare($baglanti, $sql);
 
     if ($admin_mi) {
-        mysqli_stmt_bind_param($sorgu, "i", $id);
+        mysqli_stmt_bind_param($sorgu, $anahtar_turu, $ilan_anahtari);
     } else {
-        mysqli_stmt_bind_param($sorgu, "ii", $id, $uye_id);
+        mysqli_stmt_bind_param($sorgu, $anahtar_turu . "i", $ilan_anahtari, $uye_id);
     }
     mysqli_stmt_execute($sorgu);
 
@@ -145,6 +152,19 @@ if ($id && $id > 0) {
     $ilan = mysqli_fetch_assoc($sonuc);
 
     mysqli_stmt_close($sorgu);
+}
+
+if ($eski_adres) {
+    unset($_SESSION["aris_secili_ilan"]);
+    if ($ilan) {
+        $_SESSION["aris_secili_ilan"] = [
+            "id" => (int)$ilan["id"],
+            "yonetim" => $admin_mi,
+        ];
+    }
+
+    header("Location: ilan-detay.php", true, 303);
+    exit();
 }
 
 if (!$ilan) {
