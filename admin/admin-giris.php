@@ -33,7 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } else {
         $sorgu = mysqli_prepare(
             $baglanti,
-            "SELECT kullanici_adi, sifre
+            "SELECT kullanici_adi, sifre, email
              FROM admin
              WHERE kullanici_adi = ?
              LIMIT 1"
@@ -84,17 +84,27 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             }
         }
 
+       
         if ($dogru) {
             $ayar = eposta_ayarlari();
-            if (($ayar["admin_kullanici_adi"] ?? null) === $admin["kullanici_adi"]
-                && eposta_kodu_baslat($admin["kullanici_adi"], $admin_dil === "en")) {
+
+            if (
+                ($ayar["admin_kullanici_adi"] ?? null) === $admin["kullanici_adi"]
+                && eposta_kodu_baslat(
+                    $admin["kullanici_adi"],
+                    $admin["email"],
+                    $admin_dil === "en"
+                )
+            ) {
                 header("Location: ../eposta-dogrula.php");
                 exit();
             }
+
             $hata = $admin_dil === "en"
                 ? "The code could not be sent. Check your email settings and try again in a minute."
                 : "Kod gönderilemedi. E-posta ayarlarını kontrol edip bir dakika sonra tekrar dene.";
-        } else {
+        }
+ else {
             giris_siniri_sayacini_kaydet($baglanti, "admin", $kullanici_adi);
             $hata = admin_t("Kullanıcı adı veya şifre yanlış.");
         }
