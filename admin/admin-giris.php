@@ -7,7 +7,7 @@ require_once __DIR__ . "/../eposta-kodu.php";
 require_once __DIR__ . "/../giris-siniri.php";
 
 $hata = "";
-$kullanici_adi = "";
+$email = "";
 
 if (isset($_SESSION["admin"])) {
     header("Location: admin-genel-bakis.php");
@@ -15,41 +15,41 @@ if (isset($_SESSION["admin"])) {
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
-    $kullanici_adi = is_string($_POST["kullanici_adi"] ?? null)
-        ? trim($_POST["kullanici_adi"])
+    $email = is_string($_POST["email"] ?? null)
+        ? strtolower(trim($_POST["email"]))
         : "";
 
     $sifre = is_string($_POST["sifre"] ?? null)
         ? $_POST["sifre"]
         : "";
 
-    if ($kullanici_adi === "" || $sifre === "") {
-        $hata = admin_t("Kullanıcı adı veya şifre yanlış.");
-    } elseif (!giris_denemesine_izin_ver($baglanti, "admin", $kullanici_adi)) {
+    if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $sifre === "") {
+        $hata = admin_t("E-posta veya şifre yanlış.");
+    } elseif (!giris_denemesine_izin_ver($baglanti, "admin", $email)) {
         $hata = giris_siniri_mesaji($admin_dil === "en");
         if (http_response_code() === 429) {
-            giris_siniri_sayacini_kaydet($baglanti, "admin", $kullanici_adi);
+            giris_siniri_sayacini_kaydet($baglanti, "admin", $email);
         }
     } else {
         $sorgu = mysqli_prepare(
             $baglanti,
             "SELECT kullanici_adi, sifre, email
              FROM admin
-             WHERE kullanici_adi = ?
-             LIMIT 1"
+             WHERE email = ?
+             LIMIT 2"
         );
 
-        mysqli_stmt_bind_param($sorgu, "s", $kullanici_adi);
+        mysqli_stmt_bind_param($sorgu, "s", $email);
         mysqli_stmt_execute($sorgu);
 
         $sonuc = mysqli_stmt_get_result($sorgu);
-        $admin = mysqli_fetch_assoc($sonuc);
+        $admin = mysqli_num_rows($sonuc) === 1 ? mysqli_fetch_assoc($sonuc) : null;
 
         mysqli_stmt_close($sorgu);
 
         $dogru = false;
 
-        if ($admin && $kullanici_adi !== "" && $sifre !== "") {
+        if ($admin && $email !== "" && $sifre !== "") {
             $kayitli_sifre = (string) $admin["sifre"];
             $bilgi = password_get_info($kayitli_sifre);
 
@@ -86,11 +86,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
        
         if ($dogru) {
-            $ayar = eposta_ayarlari();
 
             if (
-                ($ayar["admin_kullanici_adi"] ?? null) === $admin["kullanici_adi"]
-                && eposta_kodu_baslat(
+                eposta_kodu_baslat(
                     $admin["kullanici_adi"],
                     $admin["email"],
                     $admin_dil === "en"
@@ -105,8 +103,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 : "Kod gönderilemedi. E-posta ayarlarını kontrol edip bir dakika sonra tekrar dene.";
         }
  else {
-            giris_siniri_sayacini_kaydet($baglanti, "admin", $kullanici_adi);
-            $hata = admin_t("Kullanıcı adı veya şifre yanlış.");
+            giris_siniri_sayacini_kaydet($baglanti, "admin", $email);
+            $hata = admin_t("E-posta veya şifre yanlış.");
         }
     }
 }
@@ -362,16 +360,16 @@ $giris_kalan_sure = giris_siniri_kalan_sure("admin");
         <form action="admin-giris.php" method="POST">
 
             <div>
-                <label for="kullanici_adi">
-                    <?= admin_h(admin_t("Kullanıcı Adı")) ?>
+                <label for="email">
+                    <?= admin_h(admin_t("E-posta Adresi")) ?>
                 </label>
 
                 <input
-                    type="text"
-                    id="kullanici_adi"
-                    name="kullanici_adi"
-                    value="<?= admin_h($kullanici_adi) ?>"
-                    placeholder="<?= admin_h(admin_t('Kullanıcı adınızı yazınız')) ?>"
+                    type="email"
+                    id="email"
+                    name="email"
+                    value="<?= admin_h($email) ?>"
+                    placeholder="<?= admin_h(admin_t('E-posta adresinizi yazınız')) ?>"
                     autocomplete="username"
                     required
                 >

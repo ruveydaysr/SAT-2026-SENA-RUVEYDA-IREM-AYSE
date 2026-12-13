@@ -1645,5 +1645,6 @@ $cover = aa_cover($ayar);
     }
 </script>
 
+<?php require __DIR__ . "/admin-footer.php"; ?>
 </body>
 </html>

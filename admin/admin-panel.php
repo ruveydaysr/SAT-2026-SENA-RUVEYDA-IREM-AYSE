@@ -770,6 +770,7 @@ $durum_siniflari = [
 
 </main>
 
+<?php require __DIR__ . "/admin-footer.php"; ?>
 </body>
 </html>
 

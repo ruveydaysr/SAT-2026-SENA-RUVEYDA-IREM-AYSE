@@ -59,6 +59,7 @@ if (count($kayitlar) !== 1) {
 
 $yonetici = $kayitlar[0];
 $admin_id = (int) $yonetici["id"];
+require_once __DIR__ . "/admin-foto.php";
 
 if (!is_string($_SESSION["admin_profil_csrf"] ?? null)) {
     $_SESSION["admin_profil_csrf"] = bin2hex(random_bytes(32));
@@ -98,6 +99,33 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             $bilgi_hata = $mesaj;
         }
 
+    } elseif (in_array($islem, ["foto_yukle", "foto_sil"], true)) {
+        $dir = __DIR__ . '/admin-fotograflar';
+        $path = $dir . '/' . $admin_id . '.jpg';
+        try {
+            if ($islem === 'foto_sil') {
+                if (is_file($path) && !unlink($path)) throw new RuntimeException();
+            } else {
+                $f = $_FILES['foto'] ?? [];
+                if (($f['error'] ?? -1) !== UPLOAD_ERR_OK || $f['size'] > 5*1024*1024 || !is_uploaded_file($f['tmp_name'])) throw new RuntimeException();
+                $info = @getimagesize($f['tmp_name']);
+                if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $info[0]*$info[1] > 16000000) throw new RuntimeException();
+                $im = @imagecreatefromstring(file_get_contents($f['tmp_name']));
+                if (!$im) throw new RuntimeException();
+                $scale = min(1, 512/max($info[0],$info[1]));
+                $w = max(1,(int)($info[0]*$scale)); $h = max(1,(int)($info[1]*$scale));
+                $dst = imagecreatetruecolor($w,$h);
+                imagefill($dst,0,0,imagecolorallocate($dst,255,255,255));
+                imagecopyresampled($dst,$im,0,0,0,0,$w,$h,$info[0],$info[1]);
+                if (!is_dir($dir) && !mkdir($dir,0755,true)) throw new RuntimeException();
+                if (!imagejpeg($dst,$path,90)) throw new RuntimeException();
+                imagedestroy($im); imagedestroy($dst);
+            }
+            $_SESSION['admin_profil_basari'] = 'Profil fotoğrafınız güncellendi.';
+            header('Location: admin-profil.php?bolum=duzenle'); exit;
+        } catch (Throwable $e) {
+            $bilgi_hata = 'Fotoğraf işlemi başarısız. GD eklentisini ve dosyayı kontrol edin (JPG, PNG, WEBP; en fazla 5 MB).';
+        }
     } elseif ($islem === "bilgi_guncelle") {
         $mevcut_sifre = ap_post("bilgi_sifre");
 
@@ -178,7 +206,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                         $_SESSION["admin_profil_basari"] =
                             "Bilgileriniz başarıyla güncellendi.";
 
-                        header("Location: admin-profil.php");
+                        header("Location: admin-profil.php?bolum=duzenle");
                         exit();
                     }
 
@@ -274,8 +302,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $bilgi_hata = "Geçersiz işlem.";
     }
 }
-$ap_bolum = is_string($_GET['bolum'] ?? null) && $_GET['bolum'] === 'sifre' ? 'sifre' : 'hesap';
-if ($bilgi_hata !== '') { $ap_bolum = 'hesap'; }
+$ap_bolum = in_array($_GET['bolum'] ?? null, ['sifre', 'duzenle'], true) ? $_GET['bolum'] : 'hesap';
+if ($bilgi_hata !== '') { $ap_bolum = 'duzenle'; }
 if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
 ?>
 
@@ -535,10 +563,11 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
 
 <main class="icerik ap-profil ap-hesap-duzen">
 <aside class="ap-yan">
-    <div class="ap-kimlik"><strong><?= ap_guvenli($yonetici['ad_soyad'] ?: $yonetici['kullanici_adi']) ?></strong><small><?= admin_h(admin_t('Admin Paneli')) ?></small></div>
+    <div class="ap-kimlik"><img src="<?= ap_guvenli(admin_foto_url($admin_id)) ?>" alt="" style="width:80px;height:80px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 12px"><strong><?= ap_guvenli($yonetici['ad_soyad'] ?: $yonetici['kullanici_adi']) ?></strong><small><?= admin_h(admin_t('Admin Paneli')) ?></small></div>
     <nav class="ap-hesap-menu" aria-label="<?= admin_h(admin_t('Profilim')) ?>">
         <h2><?= admin_h(admin_t('Profilim')) ?></h2>
         <a href="admin-profil.php" <?= $ap_bolum === 'hesap' ? 'aria-current="page"' : '' ?>><?= admin_h(admin_t('Yönetici Bilgilerim')) ?></a>
+        <a href="admin-profil.php?bolum=duzenle" <?= $ap_bolum === 'duzenle' ? 'aria-current="page"' : '' ?>><?= admin_h(admin_t('Bilgilerimi Düzenle')) ?></a>
         <a href="admin-profil.php?bolum=sifre" <?= $ap_bolum === 'sifre' ? 'aria-current="page"' : '' ?>><?= admin_h(admin_t('Şifremi Değiştir')) ?></a>
         <h2><?= admin_h(admin_t('Admin Paneli')) ?></h2>
         <a href="admin-genel-bakis.php"><?= admin_h(admin_t('Genel Bakış')) ?></a>
@@ -547,6 +576,13 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
 </aside>
 <div class="ap-hesap-icerik">
 <h1><?= admin_h(admin_t('Profilim')) ?></h1>
+<?php if ($ap_bolum === 'duzenle'): ?>
+<section class="ap-kutu" id="foto"><h3><?= admin_h(admin_t('Profil fotoğrafı')) ?></h3>
+<form action="admin-profil.php?bolum=duzenle" method="post" enctype="multipart/form-data" class="ap-form">
+<input type="hidden" name="csrf_token" value="<?= ap_guvenli($_SESSION['admin_profil_csrf']) ?>">
+<label for="foto">JPG / PNG / WEBP (5 MB)</label><input id="foto" type="file" name="foto" accept="image/jpeg,image/png,image/webp">
+<div><button class="ap-buton" name="islem" value="foto_yukle"><?= admin_h(admin_t('Fotoğrafı kaydet')) ?></button> <button class="ap-buton" name="islem" value="foto_sil"><?= admin_h(admin_t('Fotoğrafı kaldır')) ?></button></div>
+</form></section><?php endif; ?>
 <?php if ($ap_bolum === "hesap"): ?><section class="ap-ozet">
         <h3><?= admin_h(admin_t("Yönetici Bilgilerim")) ?></h3>
 
@@ -578,7 +614,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
             </p>
         </div>
     </section><?php endif; ?>
-<?php if ($ap_bolum === "hesap"): ?><section class="ap-kutu">
+<?php if ($ap_bolum === "duzenle"): ?><section class="ap-kutu">
             <h3><?= admin_h(admin_t("Bilgilerimi Düzenle")) ?></h3>
 
             <p>
@@ -593,7 +629,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
                 </div>
             <?php endif; ?>
 
-            <form action="admin-profil.php" method="POST" class="ap-form">
+            <form action="admin-profil.php?bolum=duzenle" method="POST" class="ap-form">
 
                 <input
                     type="hidden"
@@ -641,7 +677,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
 
                     <small id="kullanici-notu">
                         <?= admin_h(admin_t(
-                            "Değiştirirseniz sonraki girişinizde yeni kullanıcı adınızı kullanınız."
+                            "Giriş için e-posta adresinizi kullanınız."
                         )) ?>
                     </small>
                 </div>
@@ -811,7 +847,8 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
     }
 </script>
 
-<footer class="ap-alt"><div><strong>Aris Pati Yuvası</strong><nav aria-label="<?= admin_h(admin_t('Yönetim menüsü')) ?>"><a href="admin-genel-bakis.php"><?= admin_h(admin_t('Genel Bakış')) ?></a><a href="admin-profil.php"><?= admin_h(admin_t('Profilim')) ?></a><a href="../index.php"><?= admin_h(admin_t('Siteye Git')) ?></a></nav><small>© <?= date('Y') ?> Aris Pati Yuvası · <?= admin_h(admin_t('Admin Paneli')) ?></small></div></footer>
+
 <script src="../sifre-goster.js" defer></script>
+<?php require __DIR__ . "/admin-footer.php"; ?>
 </body>
 </html>

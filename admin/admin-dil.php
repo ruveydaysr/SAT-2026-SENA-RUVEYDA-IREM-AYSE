@@ -59,6 +59,8 @@ function admin_t($metin)
         "Aris Pati Yuvası yönetim paneline giriş yapın."
             => "Log in to the Aris Pati Yuvası admin panel.",
         "Kullanıcı Adı" => "Username",
+        "E-posta veya şifre yanlış." => "Incorrect email or password.",
+        "E-posta adresinizi yazınız" => "Enter your email address",
         "Kullanıcı adınızı yazınız" => "Enter your username",
         "Şifre" => "Password",
         "Şifrenizi yazınız" => "Enter your password",

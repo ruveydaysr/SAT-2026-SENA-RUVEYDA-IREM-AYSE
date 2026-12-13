@@ -289,6 +289,7 @@ $uyeler = mysqli_stmt_get_result($stmt);
 
 </main>
 
+<?php require __DIR__ . "/admin-footer.php"; ?>
 </body>
 </html>
 

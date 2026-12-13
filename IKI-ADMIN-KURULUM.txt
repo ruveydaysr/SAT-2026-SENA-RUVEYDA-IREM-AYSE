@@ -1,0 +1,6 @@
+1. Mevcut proje ve veritabanini yedekleyin.
+2. admin/admin-giris.php, admin/admin-dil.php ve admin/admin-profil.php dosyalarini mevcut projenizde degistirin.
+3. phpMyAdmin admin tablosuna ikinci kaydi ekleyin. id otomatik ise bos birakin; kullanici_adi ve email benzersiz olmali. sifre alanina PHP password_hash ile uretilmis hash girin. ad_soyad ve telefon alanlarini doldurun.
+4. Mevcut aris-eposta-ayarlari.php dosyasini koruyun. SMTP gonderen hesabi ayni kalabilir.
+5. Iki hesabi ayri tarayicilarda test edin.
+SQL yedegi bu arsivde yoktur; mevcut veritabani degistirilmemistir.
