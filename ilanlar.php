@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . "/aris-guvenlik.php";
 
 require_once __DIR__ . "/site-ust-ayar.php";
 require_once __DIR__ . "/baglanti.php";
@@ -1764,7 +1765,8 @@ $js_metinleri = [
                                         method="POST"
                                         class="kart-favori-form"
                                     >
-                                        <input
+                                        <?= aris_csrf_field() ?>
+                        <input
                                             type="hidden"
                                             name="ilan_id"
                                             value="<?= $ilan_id ?>"

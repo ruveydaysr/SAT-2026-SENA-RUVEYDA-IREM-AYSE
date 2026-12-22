@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . "/aris-guvenlik.php";
 require_once "baglanti.php";
 
 if (!isset($_SESSION["uye_id"])) {
@@ -11,6 +12,8 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     header("Location: ilanlar.php");
     exit;
 }
+
+aris_csrf_check();
 
 $ilan_id = filter_input(INPUT_POST, "ilan_id", FILTER_VALIDATE_INT);
 $uye_id = (int) $_SESSION["uye_id"];

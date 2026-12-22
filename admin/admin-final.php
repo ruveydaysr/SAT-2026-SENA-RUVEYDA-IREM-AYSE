@@ -1,0 +1,1 @@
+<?php header('Location: admin-genel-bakis.php'); exit;

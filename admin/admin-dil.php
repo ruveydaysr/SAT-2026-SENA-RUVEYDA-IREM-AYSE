@@ -4,6 +4,28 @@ if (session_status() !== PHP_SESSION_ACTIVE) {
     session_start();
 }
 
+// Validate the administrator identity before protected pages run.
+if (isset($_SESSION['admin'])) {
+    require_once __DIR__ . '/../baglanti.php';
+    $arisAdminName = $_SESSION['admin'];
+    $arisAdminValid = false;
+    if (is_string($arisAdminName) && $arisAdminName !== '') {
+        $arisAdminStmt = $baglanti->prepare('SELECT id FROM admin WHERE kullanici_adi = ? LIMIT 1');
+        $arisAdminStmt->bind_param('s', $arisAdminName);
+        $arisAdminStmt->execute();
+        $arisAdminValid = $arisAdminStmt->get_result()->num_rows === 1;
+        $arisAdminStmt->close();
+    }
+    if (!$arisAdminValid) {
+        unset($_SESSION['admin']);
+        header('Location: admin-giris.php');
+        exit;
+    }
+    header('Cache-Control: no-store, private');
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+}
+
 if (
     is_string($_GET["admin_lang"] ?? null) &&
     in_array($_GET["admin_lang"], ["tr", "en"], true)

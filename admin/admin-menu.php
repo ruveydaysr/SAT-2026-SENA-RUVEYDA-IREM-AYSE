@@ -26,6 +26,7 @@ $sayaclar = $sayac_sonuc
     ? mysqli_fetch_assoc($sayac_sonuc)
     : ["ilan" => 0, "basvuru" => 0];
 
+$af_pending = (int)mysqli_fetch_assoc(mysqli_query($baglanti,"SELECT COUNT(*) AS n FROM ilan_sikayetleri WHERE durum='Bekliyor'"))["n"];
 $menu = [
     "admin-genel-bakis.php" => [
         "baslik" => "Genel Bakış",
@@ -47,6 +48,8 @@ $menu = [
         "baslik" => "Üye Yönetimi",
         "sayi" => 0
     ],
+    "admin-sikayetler.php" => ["baslik" => $admin_dil === "en" ? "Reports" : "Şikayetler", "sayi" => $af_pending],
+    "admin-blog.php" => ["baslik" => $admin_dil === "en" ? "Blog Management" : "Blog Yönetimi", "sayi" => 0],
     "admin-mesajlar.php" => [
         "baslik" => "Gelen Mesajlar",
         "sayi" => 0
@@ -73,6 +76,7 @@ $menu = [
             </summary>
             <div style="position:absolute;right:0;top:calc(100% + 8px);z-index:10000;background:#fffdf8;color:#284b32;padding:6px;border:1px solid #d6dfce;border-radius:10px;min-width:190px;box-shadow:0 8px 24px #0002">
                 <a style="display:block;padding:12px;color:#284b32;text-decoration:none" href="admin-profil.php"><?= admin_h(admin_t('Profilim')) ?></a>
+                <a style="display:block;padding:12px;color:#284b32;text-decoration:none" href="admin-islem-gecmisi.php"><?= $admin_dil === "en" ? "Activity log" : "İşlem Geçmişi" ?></a>
                 <a style="display:block;padding:12px;border-top:1px solid #e3e7dd;color:#b83d3d;text-decoration:none" href="admin-cikis.php" onclick="return confirm(<?= admin_h(admin_json('Çıkış yapmak istediğinize emin misiniz?')) ?>); "><?= admin_h(admin_t('Çıkış Yap')) ?></a>
             </div>
         </details>

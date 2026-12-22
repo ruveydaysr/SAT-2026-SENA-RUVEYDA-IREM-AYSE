@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . "/aris-guvenlik.php";
 require_once __DIR__ . "/site-ust-ayar.php";
 require_once __DIR__ . "/uye-oturumu.php";
 
@@ -1656,7 +1657,7 @@ $menu_kategorileri = [
         <?php endif; ?>
     </section>
 <?php endif; ?>
-<?php if ($profil_bolum === "basvurular"): ?>
+<?php if ($profil_bolum === "basvurular"): ?><p><a href="final-merkez.php"><?=guvenli(ceviri("Başvuruları yönet ve iptal et","Manage and cancel applications"))?></a></p>
     <section class="profil-bolum">
         <h2>
             <?= guvenli(ceviri(
@@ -1755,7 +1756,8 @@ $menu_kategorileri = [
                         ><?= guvenli(ceviri("İlanı İncele", "View Listing")) ?></a>
 
                         <form action="favori-sil.php" method="POST">
-                            <input
+                            <?= aris_csrf_field() ?>
+                        <input
                                 type="hidden"
                                 name="ilan_id"
                                 value="<?= (int)$favori["id"] ?>"

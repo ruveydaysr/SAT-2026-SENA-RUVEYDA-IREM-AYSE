@@ -1,4 +1,4 @@
-Options -Indexes
-<FilesMatch "\.(php|phtml|phar)$">
-Require all denied
+Options -Indexes -ExecCGI
+<FilesMatch "(?i)^(?![a-z0-9_-]+\.(jpg|jpeg|png|webp|gif)$).*$">
+    Require all denied
 </FilesMatch>

@@ -1,5 +1,7 @@
 <?php
 session_start();
+require_once __DIR__ . "/../aris-guvenlik.php";
+header("Cache-Control: no-store");
 
 require_once __DIR__ . "/admin-dil.php";
 require_once __DIR__ . "/../baglanti.php";
@@ -15,6 +17,7 @@ if (isset($_SESSION["admin"])) {
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    aris_csrf_check();
     $email = is_string($_POST["email"] ?? null)
         ? strtolower(trim($_POST["email"]))
         : "";
@@ -358,6 +361,7 @@ $giris_kalan_sure = giris_siniri_kalan_sure("admin");
         <?php endif; ?>
 
         <form action="admin-giris.php" method="POST">
+<?= aris_csrf_field() ?>
 
             <div>
                 <label for="email">

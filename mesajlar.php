@@ -1008,6 +1008,7 @@ $hesap_uye = mysqli_fetch_assoc($hesap_sonuc) ?? [
         </div>
         <a class="kesfet" href="ilanlar.php"><?= guvenli(ceviri("İlanları Keşfet", "Explore Listings")) ?> →</a>
     </div>
+    <?php require __DIR__ . "/sikayet-bildirimleri.php"; ?>
     <?php if ($hata !== ""): ?>
         <div class="hata" role="alert"><?= guvenli($hata) ?></div>
     <?php endif; ?>

@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . "/aris-guvenlik.php";
 require_once "baglanti.php";
 
 // Giriş yapılmış mı?
@@ -15,6 +16,8 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 }
 
 $uye_id = (int) $_SESSION["uye_id"];
+aris_csrf_check();
+
 $ilan_id = filter_input(INPUT_POST, "ilan_id", FILTER_VALIDATE_INT);
 
 if (!$ilan_id || $ilan_id < 1) {

@@ -7,6 +7,18 @@ function aris_ust_goster($db)
     $lang = ($_SESSION['dil'] ?? 'tr') === 'en' ? 'en' : 'tr';
     $member = (int) ($_SESSION['uye_id'] ?? 0);
     $unread = false;
+    $memberName = aris_ust_t('Profilim', 'My profile');
+    $memberPhoto = '';
+    if ($db && $member > 0) {
+        try {
+            $q = $db->prepare('SELECT * FROM uyeler WHERE id=? LIMIT 1');
+            $q->bind_param('i', $member); $q->execute();
+            $u = $q->get_result()->fetch_assoc(); $q->close();
+            $memberName = $u['ad_soyad'] ?? $memberName;
+            $f = basename((string)($u['profil_fotografi'] ?? ''));
+            if (preg_match('/^[a-f0-9]{32}\.(jpg|jpeg|png|webp)$/i', $f) && is_file(__DIR__.'/uploads/'.$f)) $memberPhoto='uploads/'.$f;
+        } catch (Throwable $e) { error_log('ARIS header profile unavailable'); }
+    }
     $categories = [
         'Kedi' => ['Cat', 'kedi.png'],
         'Köpek' => ['Dog', 'kopek.png'],
@@ -55,8 +67,6 @@ function aris_ust_goster($db)
     ];
     if ($member > 0) {
         $links[] = ['mesajlar.php', 'Mesajlarım', 'Messages'];
-        $links[] = ['profil.php', 'Profilim', 'My Profile'];
-        $links[] = ['cikis.php', 'Çıkış Yap', 'Sign Out'];
     } else {
         $links[] = ['giris.php', 'Giriş Yap', 'Sign In'];
         $links[] = ['kayit.php', 'Kayıt Ol', 'Register'];
@@ -72,7 +82,7 @@ function aris_ust_goster($db)
             </span>
         </a>
         <div class="aris-header-right">
-            <nav class="aris-language" aria-label="<?= aris_ust_h(aris_ust_t('Dil seçimi', 'Language selection')) ?>">
+            <div class="aris-account-row"><nav class="aris-language" aria-label="<?= aris_ust_h(aris_ust_t('Dil seçimi', 'Language selection')) ?>">
                 <?php foreach (['tr' => 'TR', 'en' => 'EN'] as $code => $label): ?>
                     <a href="<?= aris_ust_h(aris_ust_dil_linki($code)) ?>"
                        lang="<?= $code ?>" hreflang="<?= $code ?>"
@@ -80,6 +90,15 @@ function aris_ust_goster($db)
                        <?= $lang === $code ? 'aria-current="true"' : '' ?>><?= $label ?></a>
                 <?php endforeach; ?>
             </nav>
+            <?php if ($member > 0): ?>
+            <details class="aris-account"><summary>
+            <?php if ($memberPhoto): ?><img src="<?=aris_ust_h($memberPhoto)?>" alt=""><?php else: ?><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-3a9 9 0 0 1 18 0v3z"/></svg><?php endif; ?>
+            <span><?=aris_ust_h($memberName)?></span><span aria-hidden="true">⌄</span></summary>
+            <div class="aris-account-list">
+            <a href="profil.php"><?=aris_ust_h(aris_ust_t('Profilim','My profile'))?></a>
+            <a href="final-merkez.php"><?=aris_ust_h(aris_ust_t('Bildirimler','Notifications'))?></a>
+            <a href="cikis.php"><?=aris_ust_h(aris_ust_t('Çıkış Yap','Sign out'))?></a>
+            </div></details><?php endif; ?></div>
             <button class="aris-menu-toggle" type="button" aria-expanded="false"
                     aria-controls="aris-navigation" hidden><?= aris_ust_h(aris_ust_t('Menü', 'Menu')) ?></button>
             <nav id="aris-navigation" class="aris-navigation" aria-label="<?= aris_ust_h(aris_ust_t('Ana menü', 'Main navigation')) ?>">
@@ -121,9 +140,24 @@ function aris_ust_goster($db)
         </div>
     </header>
 
+    <style>
+    #aris-site-header .aris-account-row{display:flex;align-items:center;gap:12px;max-width:100%}
+    #aris-site-header .aris-account{position:relative;margin:0;padding:0;background:none;border:0;color:white}
+    #aris-site-header .aris-account summary{display:flex;align-items:center;gap:9px;cursor:pointer;list-style:none;padding:5px 8px;color:white;border-radius:8px;background:transparent;font-size:14px}
+    #aris-site-header .aris-account summary::-webkit-details-marker{display:none}
+    #aris-site-header .aris-account summary img{width:32px;height:32px;object-fit:cover;border-radius:50%}
+    #aris-site-header .aris-account summary span:first-of-type{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    #aris-site-header .aris-account-list{position:absolute;right:0;top:calc(100% + 8px);z-index:1200;width:205px;padding:7px;background:#fffdf8;border:1px solid #ded6c6;border-radius:12px;box-shadow:0 10px 25px #14281930}
+    #aris-site-header .aris-account-list a{display:block;padding:12px;color:#284b32;text-decoration:none;border-radius:7px;background:none;font-size:14px}
+    #aris-site-header .aris-account-list a:hover{background:#e6eddf}
+    #aris-site-header .aris-account-list a:last-child{color:#963f3f;border-top:1px solid #e4e1d8}
+    @media(max-width:600px){#aris-site-header .aris-account-row{gap:4px}#aris-site-header .aris-account summary span:first-of-type{max-width:75px}}
+    </style>
     <script>
     (() => {
         const header = document.getElementById('aris-site-header');
+        const account = header.querySelector('.aris-account');
+        if(account){document.addEventListener('click', e=>{if(!account.contains(e.target)) account.open=false;});account.addEventListener('keydown',e=>{if(e.key==='Escape'){account.open=false;account.querySelector('summary').focus();}});}
         const menuDugmesi = header.querySelector('.aris-menu-toggle');
         menuDugmesi.hidden = false;
         menuDugmesi.addEventListener('click', () => {

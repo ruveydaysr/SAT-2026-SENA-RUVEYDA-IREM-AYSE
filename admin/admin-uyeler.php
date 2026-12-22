@@ -10,6 +10,7 @@ if (!isset($_SESSION["admin"])) {
 
 require_once __DIR__ . "/../baglanti.php";
 
+require_once __DIR__ . '/../final-ortak.php';
 function guvenli($deger)
 {
     return htmlspecialchars(
@@ -23,7 +24,7 @@ $arama = is_string($_GET["arama"] ?? null)
     ? trim($_GET["arama"])
     : "";
 
-$sql = "SELECT id, ad_soyad, email, telefon, profil_fotografi
+$sql = "SELECT id, ad_soyad, email, telefon, profil_fotografi, EXISTS(SELECT 1 FROM aris_uye_engel e WHERE e.uye_id=uyeler.id) AS engelli
         FROM uyeler
         WHERE (? = ''
             OR LOCATE(?, ad_soyad) > 0
@@ -151,6 +152,7 @@ $uyeler = mysqli_stmt_get_result($stmt);
             outline: 2px solid #426b46;
             outline-offset: 3px;
         }
+        .uye-islemler{display:flex;gap:7px;flex-wrap:wrap;align-items:center}.uye-islemler form{margin:0}.uye-durum{display:inline-block;padding:5px 9px;border-radius:20px;background:#e6eddf;color:#284b32;font-size:12px}.uye-durum.engelli{background:#f8e6e3;color:#963b32}.uye-engel{border:1px solid #c88d85;background:#fff5f3;color:#963b32;border-radius:8px;padding:10px;cursor:pointer;font:inherit;font-size:13px}.uye-engel.ac{background:#e6eddf;color:#284b32;border-color:#a9bda5}.uye-onay{border:1px solid #d6dfce;border-radius:14px;padding:24px;max-width:420px;width:85%;background:#fffdf8;color:#284b32}.uye-onay::backdrop{background:#17251b80}.uye-onay textarea{width:100%;box-sizing:border-box;padding:10px;border:1px solid #c5cbbf;border-radius:8px;margin:10px 0}.uye-onay button{margin-right:8px}
     </style>
 <link rel="stylesheet" href="../site-ust.css?v=20261102-1">
 <link rel="stylesheet" href="admin-ust.css?v=20261102-1">
@@ -162,7 +164,7 @@ $uyeler = mysqli_stmt_get_result($stmt);
 
 <main class="icerik">
 
-    <h2><?= admin_h(admin_t("Kayıtlı Üyeler")) ?></h2>
+    <h2><?= admin_h(admin_t("Kayıtlı Üyeler")) ?></h2><?php af_flash(); ?>
 
     <section class="kart">
 
@@ -222,7 +224,7 @@ $uyeler = mysqli_stmt_get_result($stmt);
                     </th>
 
                     <th scope="col">
-                        <?= admin_h(admin_t("İşlem")) ?>
+                        <?= $admin_dil === "en" ? "Status" : "Durum" ?></th><th scope="col"><?= admin_h(admin_t("İşlem")) ?>
                     </th>
                 </tr>
             </thead>
@@ -232,7 +234,7 @@ $uyeler = mysqli_stmt_get_result($stmt);
                 <?php if (mysqli_num_rows($uyeler) === 0): ?>
 
                     <tr>
-                        <td colspan="5">
+                        <td colspan="6">
                             <?= admin_h(admin_t(
                                 $arama !== ""
                                     ? "Aramanıza uygun üye bulunamadı."
@@ -269,13 +271,15 @@ $uyeler = mysqli_stmt_get_result($stmt);
                                 <?= guvenli($uye["telefon"] ?? "") ?>
                             </td>
 
-                            <td>
+                            <td><span class="uye-durum <?= $uye['engelli']?'engelli':'' ?>"><?= $uye['engelli'] ? ($admin_dil==='en'?'Blocked':'Engelli') : ($admin_dil==='en'?'Active':'Aktif') ?></span></td>
+                            <td><div class="uye-islemler">
                                 <a
                                     href="admin-uye-detay.php?id=<?= (int) $uye['id'] ?>"
                                     class="uye-detay-buton"
                                 >
                                     <?= admin_h(admin_t("Detayları Gör")) ?>
                                 </a>
+                                <button type="button" class="uye-engel <?= $uye['engelli']?'ac':'' ?>" data-id="<?= (int)$uye['id'] ?>" data-name="<?= guvenli($uye['ad_soyad']) ?>" data-action="<?= $uye['engelli']?'unblock':'block' ?>"><?= $uye['engelli']?($admin_dil==='en'?'Unblock':'Engeli kaldır'):($admin_dil==='en'?'Block':'Engelle') ?></button></div>
                             </td>
                         </tr>
 
@@ -287,6 +291,8 @@ $uyeler = mysqli_stmt_get_result($stmt);
         </table>
     </div>
 
+<dialog class="uye-onay" id="uye-onay"><form method="post" action="admin-uye-engel.php"><h3 id="onay-baslik"></h3><p id="onay-metin"></p><input type="hidden" name="token" value="<?= guvenli(af_token()) ?>"><input type="hidden" name="id" id="onay-id"><input type="hidden" name="action" id="onay-action"><input type="hidden" name="arama" value="<?= guvenli($arama) ?>"><label id="neden-label"><?= $admin_dil==='en'?'Reason':'Engelleme nedeni' ?><textarea name="neden" id="onay-neden" maxlength="300" rows="3"></textarea></label><button class="uye-detay-buton" type="submit"><?= $admin_dil==='en'?'Confirm':'Onayla' ?></button><button class="uye-engel ac" type="button" id="onay-vazgec"><?= $admin_dil==='en'?'Cancel':'Vazgeç' ?></button></form></dialog>
+<script>const dlg=document.getElementById('uye-onay'), en=<?= $admin_dil==='en'?'true':'false' ?>;document.querySelectorAll('button[data-action]').forEach(b=>b.addEventListener('click',()=>{const block=b.dataset.action==='block';document.getElementById('onay-id').value=b.dataset.id;document.getElementById('onay-action').value=b.dataset.action;document.getElementById('onay-baslik').textContent=block?(en?'Block member':'Üyeyi engelle'):(en?'Unblock member':'Engeli kaldır');document.getElementById('onay-metin').textContent=b.dataset.name+' — '+(block?(en?'Are you sure you want to block this member?':'Bu üyeyi engellemek istediğinize emin misiniz?'):(en?'Are you sure you want to unblock this member?':'Bu üyenin engelini kaldırmak istediğinize emin misiniz?'));const n=document.getElementById('onay-neden');n.value='';n.required=block;document.getElementById('neden-label').hidden=!block;dlg.showModal();}));document.getElementById('onay-vazgec').onclick=()=>dlg.close();</script>
 </main>
 
 <?php require __DIR__ . "/admin-footer.php"; ?>

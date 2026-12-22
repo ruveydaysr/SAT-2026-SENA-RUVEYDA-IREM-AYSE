@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . "/../aris-guvenlik.php";
 
 require_once __DIR__ . "/admin-dil.php";
 
@@ -32,7 +33,7 @@ $kategoriler = [
     "Tavşan", "Kemirgen", "Sürüngen", "Diğer"
 ];
 
-$izinli_durumlar = ["Bekliyor", "Onaylandı", "Reddedildi"];
+$izinli_durumlar = ["Bekliyor", "Onaylandı", "Reddedildi", "Sahiplendirildi"];
 
 $tarih_secenekleri = [
     "" => "Tüm tarihler",
@@ -138,7 +139,8 @@ $son_kayit = min($baslangic + $sayfa_basi, $toplam_ilan);
 $durum_siniflari = [
     "Bekliyor" => "durum-bekliyor",
     "Onaylandı" => "durum-onaylandi",
-    "Reddedildi" => "durum-reddedildi"
+    "Reddedildi" => "durum-reddedildi",
+    "Sahiplendirildi" => "durum-onaylandi"
 ];
 ?>
 
@@ -453,7 +455,7 @@ $durum_siniflari = [
                             value="<?= guvenli($secenek) ?>"
                             <?= $kategori === $secenek ? "selected" : "" ?>
                         >
-                            <?= admin_h(admin_t($secenek)) ?>
+                            <?= admin_h(($secenek === "Sahiplendirildi" && ($admin_dil ?? "tr") === "en" ? "Adopted" : admin_t($secenek))) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -477,7 +479,7 @@ $durum_siniflari = [
                             value="<?= guvenli($secenek) ?>"
                             <?= $durum === $secenek ? "selected" : "" ?>
                         >
-                            <?= admin_h(admin_t($secenek)) ?>
+                            <?= admin_h(($secenek === "Sahiplendirildi" && ($admin_dil ?? "tr") === "en" ? "Adopted" : admin_t($secenek))) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
@@ -612,7 +614,7 @@ $durum_siniflari = [
                 </div>
 
                 <span class="durum <?= guvenli($durum_sinifi) ?>">
-                    <?= admin_h(admin_t($ilan_durumu)) ?>
+                    <?= admin_h(($ilan_durumu === "Sahiplendirildi" && ($admin_dil ?? "tr") === "en" ? "Adopted" : admin_t($ilan_durumu))) ?>
                 </span>
 
                 <?php if (
@@ -644,7 +646,8 @@ $durum_siniflari = [
                             method="POST"
                             onsubmit="return confirm(<?= admin_h(admin_json('Bu ilanı onaylamak istediğinize emin misiniz?')) ?>);"
                         >
-                            <input
+                            <?= aris_csrf_field() ?>
+                        <input
                                 type="hidden"
                                 name="id"
                                 value="<?= $ilan_id ?>"
@@ -661,6 +664,7 @@ $durum_siniflari = [
                         method="POST"
                         onsubmit="return confirm(<?= admin_h(admin_json('Bu ilanı silmek istediğinize emin misiniz? Bu işlem geri alınamaz.')) ?>);"
                     >
+                        <?= aris_csrf_field() ?>
                         <input
                             type="hidden"
                             name="id"
@@ -685,7 +689,8 @@ $durum_siniflari = [
                             class="ret-formu"
                             onsubmit="return confirm(<?= admin_h(admin_json('Bu ilanı reddetmek istediğinize emin misiniz?')) ?>);"
                         >
-                            <input
+                            <?= aris_csrf_field() ?>
+                        <input
                                 type="hidden"
                                 name="id"
                                 value="<?= $ilan_id ?>"

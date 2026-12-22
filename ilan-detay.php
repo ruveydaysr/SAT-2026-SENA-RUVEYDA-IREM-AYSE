@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . "/aris-guvenlik.php";
 require_once __DIR__ . "/site-ust-ayar.php";
 
 require_once __DIR__ . "/baglanti.php";
@@ -134,7 +135,7 @@ if ($kod_gecerli || $id > 0) {
             WHERE $ilan_kosulu";
 
     if (!$admin_mi) {
-        $sql .= " AND (i.durum = 'Onaylandı' OR (i.uye_id > 0 AND i.uye_id = ?))";
+        $sql .= " AND (i.durum IN ('Onaylandı','Sahiplendirildi') OR (i.uye_id > 0 AND i.uye_id = ?))";
     }
 
     $sql .= " LIMIT 1";
@@ -1113,7 +1114,7 @@ $menu_kategorileri = [
                     </a>
                 <?php endif; ?>
 
-                <?php if (!$admin_mi && $uye_id !== (int)$ilan["uye_id"]): ?>
+                <?php if (!$admin_mi && $ilan["durum"] === "Onaylandı" && $uye_id !== (int)$ilan["uye_id"]): ?>
                     <a
                         class="buton"
                         href="sahiplen.php?ilan_id=<?= (int)$ilan["id"] ?>"
@@ -1124,11 +1125,13 @@ $menu_kategorileri = [
                         )) ?>
                     </a>
                 <?php endif; ?>
+                <?php require __DIR__."/final-ilan.php"; ?>
             </section>
 
         </div>
 
-        <section class="kart aciklama-kart">
+        
+<section class="kart aciklama-kart">
             <h2>
                 <?= guvenli(ceviri(
                     "İlan Açıklaması",
@@ -1198,6 +1201,7 @@ $menu_kategorileri = [
                             "Do you want to approve this listing?"
                         ) ?>);"
                     >
+                        <?= aris_csrf_field() ?>
                         <input
                             type="hidden"
                             name="id"
@@ -1220,6 +1224,7 @@ $menu_kategorileri = [
                             "Do you want to reject this listing?"
                         ) ?>);"
                     >
+                        <?= aris_csrf_field() ?>
                         <input
                             type="hidden"
                             name="id"
@@ -1255,6 +1260,8 @@ $menu_kategorileri = [
 
             </section>
         <?php endif; ?>
+
+        <?php if (!$admin_mi): require __DIR__."/final-benzer.php"; endif; ?>
 
     <?php else: ?>
 

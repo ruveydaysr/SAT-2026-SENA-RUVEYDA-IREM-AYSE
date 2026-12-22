@@ -19,6 +19,7 @@ $sql = "SELECT
         WHERE durum = 'Onaylandı') AS onaylanan_ilan,
     (SELECT COUNT(*) FROM ilanlar
         WHERE durum = 'Reddedildi') AS reddedilen_ilan,
+    (SELECT COUNT(*) FROM ilanlar WHERE durum = 'Sahiplendirildi') AS sahiplendirilen_ilan,
     (SELECT COUNT(*) FROM sahiplenme_basvurulari) AS toplam_basvuru,
     (SELECT COUNT(*) FROM sahiplenme_basvurulari
         WHERE durum = 'Bekliyor') AS bekleyen_basvuru,
@@ -194,6 +195,12 @@ $sayilar = mysqli_fetch_assoc($sonuc);
                 <?= admin_h(admin_t("Reddedilen ilanları görüntüle →")) ?>
             </small>
         </a>
+
+        <div class="istatistik-karti">
+            <span><?= admin_h($admin_dil === 'en' ? 'Adopted Animals' : 'Sahiplendirilen Hayvanlar') ?></span>
+            <strong><?= (int) $sayilar["sahiplendirilen_ilan"] ?></strong>
+            <small><?= admin_h($admin_dil === 'en' ? 'Completed adoptions' : 'Tamamlanan sahiplendirmeler') ?></small>
+        </div>
 
         <a href="admin-basvurular.php" class="istatistik-karti">
             <span>

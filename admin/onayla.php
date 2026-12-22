@@ -1,5 +1,6 @@
 <?php
 session_start();
+require_once __DIR__ . "/../aris-guvenlik.php";
 
 require_once __DIR__ . "/admin-dil.php";
 
@@ -14,6 +15,8 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
     header("Location: admin-panel.php");
     exit();
 }
+
+aris_csrf_check();
 
 $id = filter_input(INPUT_POST, "id", FILTER_VALIDATE_INT);
 
@@ -30,6 +33,7 @@ if ($id && $id > 0) {
     mysqli_stmt_bind_param($sorgu, "i", $id);
 
     if (mysqli_stmt_execute($sorgu)) {
+        if (mysqli_stmt_affected_rows($sorgu)>0) { try { $log=$baglanti->prepare("INSERT INTO aris_log(admin,islem) VALUES(?,?)"); $actor=(string)$_SESSION["admin"]; $event="onayla #".$id; $log->bind_param("ss",$actor,$event); $log->execute(); $log->close(); } catch (Throwable $e) { error_log("ARIS audit write failed"); } }
         $bildirim = mysqli_stmt_affected_rows($sorgu) > 0
             ? admin_t("İlan başarıyla onaylandı.")
             : admin_t("İlan bulunamadı veya zaten değerlendirilmiş.");

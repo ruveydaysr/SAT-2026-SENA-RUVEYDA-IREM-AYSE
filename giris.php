@@ -149,7 +149,7 @@ if (
             giris_siniri_sayacini_kaydet($baglanti, "uye", $email);
         }
     } else {
-        $sql = "SELECT id, ad_soyad, email, sifre
+        $sql = "SELECT id, ad_soyad, email, sifre, EXISTS(SELECT 1 FROM aris_uye_engel e WHERE e.uye_id=uyeler.id) AS engelli
                 FROM uyeler
                 WHERE email = ?
                 LIMIT 1";
@@ -206,7 +206,7 @@ if (
             }
         }
 
-        if ($dogru && $uye) {
+        if ($dogru && $uye && empty($uye["engelli"])) {
             session_regenerate_id(true);
 
             $_SESSION["uye_id"] = (int)$uye["id"];
@@ -220,7 +220,7 @@ if (
         }
 
         giris_siniri_sayacini_kaydet($baglanti, "uye", $email);
-        $hata = ceviri(
+        $hata = ($dogru && !empty($uye["engelli"])) ? ceviri("Hesabınız site yönetimi tarafından engellenmiştir. Bilgi almak için iletişim sayfamızı kullanabilirsiniz.", "Your account has been blocked. Please contact site management.") : ceviri(
             "E-posta veya şifre yanlış.",
             "Incorrect email address or password."
         );
