@@ -1,7 +1,0 @@
-ARIS FINAL - GELISTIRME PAKETI
-1. Proje ve veritabani yedegi alin.
-2. phpMyAdmin'de hayvan_sahiplendirme veritabanini secin, guncelleme.sql dosyasini ice aktarin. Mevcut tablolari silmez.
-3. ZIP icindeki PHP dosyalarini proje ana klasorune, admin klasorundekileri mevcut admin klasorune kopyalayin. Degistirme onayini verin. SQL ve bu metni web klasorune koymak gerekmez.
-4. Admin menusu: Final Yonetimi. Kullanici menusu: Bildirimler. Ilan detayinda yeni islemler.
-5. Test: baska uye ilanina sikayet, admin inceleme, kendi ilanina ek fotograf ve sahiplendirildi, bekleyen basvuru iptali, blog ekle/duzenle/sil, geri bildirim, grafik, paylasim.
-SINIRLAR: PHP sozdizimi kontrol edildi, MySQL/XAMPP canli test yapilmadi. Bildirim merkezi durum listesi seklindedir, okunmamis sayaci yoktur. Blog yonetimi yeni veritabani yazilarini kapsar, eski sabit blog yazilari degismez. Islem gecmisi yeni Final panelindeki islemleri kapsar. Ek fotograflar ilan detayindan yuklenir. Sahiplendirildi islemi bekleyen basvurulari reddeder. Paket orijinal Beta dosyalarina gore hazirlandi; yerel degisiklikler varsa karsilastirin. Eski ilan-sikayet.php ve admin-sikayetler.php dosyalari yeni akista kullanilmaz.
