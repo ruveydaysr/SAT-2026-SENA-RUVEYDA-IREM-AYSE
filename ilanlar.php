@@ -1427,6 +1427,7 @@ $js_metinleri = [
 
     <link rel="stylesheet" href="site-ust.css?v=20261102-1">
     <link rel="stylesheet" href="site-alt.css?v=20261104-1">
+<style id="aris-ortak-arka-plan">html body { background-color: #f5f0e6 !important; }</style>
 </head>
 
 <body>
@@ -1434,17 +1435,7 @@ $js_metinleri = [
 <?php require __DIR__ . "/site-ust.php"; ?>
 
 <main>
-    <nav
-        class="yol"
-        aria-label="<?= guvenli(ceviri("Sayfa yolu", "Breadcrumb")) ?>"
-    >
-        <a href="index.php">
-            <?= guvenli(ceviri("Ana Sayfa", "Home")) ?>
-        </a>
-
-        <span aria-hidden="true">›</span>
-        <span><?= guvenli(ceviri("İlanlar", "Listings")) ?></span>
-    </nav>
+    
 
     <section class="sayfa-baslik">
         <div>

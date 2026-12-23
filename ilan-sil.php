@@ -156,6 +156,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
     </style>
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
+<style id="aris-ortak-arka-plan">html body { background-color: #f5f0e6 !important; }</style>
 </head>
 
 <body>

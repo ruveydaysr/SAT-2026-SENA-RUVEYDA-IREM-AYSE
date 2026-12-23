@@ -600,8 +600,9 @@ $menu_kategorileri = [
     </style>
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
-<link rel="stylesheet" href="sifre-goster.css?v=2">
+<link rel="stylesheet" href="sifre-goster.css?v=20261223-3">
 <link rel="stylesheet" href="hesap-karti.css?v=2">
+<style id="aris-ortak-arka-plan">html body { background-color: #f5f0e6 !important; }</style>
 </head>
 
 <body class="giris-sayfasi">
@@ -736,7 +737,7 @@ $menu_kategorileri = [
 
 <?php require __DIR__ . "/site-alt.php"; ?>
 
-<script src="sifre-goster.js?v=2" defer></script>
+<script src="sifre-goster.js?v=20261223-3" defer></script>
 <script src="giris-sayaci.js?v=2" defer></script>
 </body>
 </html>

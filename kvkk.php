@@ -1,5 +1,8 @@
 <?php
 session_start();
+if (!empty($_SESSION["uye_id"])) {
+    require_once __DIR__ . "/baglanti.php";
+}
 
 if (in_array($_GET["lang"] ?? null, ["tr", "en"], true)) {
     $_SESSION["dil"] = $_GET["lang"];
@@ -24,6 +27,7 @@ $baslik = $dil === "en" ? "Personal Data Notice" : "KVKK Aydınlatma Metni";
         .kvkk-metin { max-width: 760px; margin: 2rem auto 3rem; padding: 0 1rem; line-height: 1.65; }
         .kvkk-metin h2 { font-size: 1.2rem; margin-top: 1.65rem; }
     </style>
+<style id="aris-ortak-arka-plan">html body { background-color: #f5f0e6 !important; }</style>
 </head>
 <body>
 <?php require __DIR__ . "/site-ust.php"; ?>

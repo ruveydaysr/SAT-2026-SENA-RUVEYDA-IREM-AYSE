@@ -44,9 +44,10 @@ if ($id && $id > 0 && $red_nedeni !== "") {
     );
 
     if (mysqli_stmt_execute($sorgu)) {
-        if (mysqli_stmt_affected_rows($sorgu)>0) { require_once __DIR__.'/../final-ortak.php'; try { $owner=af_rows('SELECT uye_id FROM ilanlar WHERE id=?','i',$id)[0]??null; if($owner) af_notice($owner['uye_id'],$id,'İlan reddedildi','İlanınız reddedildi. Nedeni: ' . $red_nedeni); } catch(Throwable $e) { error_log('ARIS notice failed'); } }
-        if (mysqli_stmt_affected_rows($sorgu)>0) { try { $log=$baglanti->prepare("INSERT INTO aris_log(admin,islem) VALUES(?,?)"); $actor=(string)$_SESSION["admin"]; $event="reddet #".$id; $log->bind_param("ss",$actor,$event); $log->execute(); $log->close(); } catch (Throwable $e) { error_log("ARIS audit write failed"); } }
-        $bildirim = mysqli_stmt_affected_rows($sorgu) > 0
+        $arisChanged = mysqli_stmt_affected_rows($sorgu);
+        if ($arisChanged>0) { require_once __DIR__.'/../final-ortak.php'; try { $owner=af_rows('SELECT uye_id FROM ilanlar WHERE id=?','i',$id)[0]??null; if($owner) af_notice($owner['uye_id'],$id,'İlan reddedildi','İlanınız reddedildi. Nedeni: ' . $red_nedeni); } catch(Throwable $e) { error_log('ARIS notice failed'); } }
+        if ($arisChanged>0) { try { $log=$baglanti->prepare("INSERT INTO aris_log(admin,islem) VALUES(?,?)"); $actor=(string)$_SESSION["admin"]; $event="reddet #".$id; $log->bind_param("ss",$actor,$event); $log->execute(); $log->close(); } catch (Throwable $e) { error_log("ARIS audit write failed"); } }
+        $bildirim = $arisChanged > 0
             ? admin_t("İlan reddedildi ve reddetme nedeni kaydedildi.")
             : admin_t("İlan bulunamadı veya zaten değerlendirilmiş.");
     } else {

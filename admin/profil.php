@@ -1192,7 +1192,7 @@ $menu_kategorileri = [
 <link rel="stylesheet" href="profil-hesap.css?v=20261104-1">
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
 <link rel="stylesheet" href="uye-telefon.css">
-<link rel="stylesheet" href="sifre-goster.css">
+<link rel="stylesheet" href="../sifre-goster.css?v=20261223-3">
 </head>
 
 <body>
@@ -1342,7 +1342,7 @@ $menu_kategorileri = [
                     <?= guvenli(ceviri("Mevcut Şifreniz", "Current Password")) ?>
                 </label>
                 <input
-                    type="password" data-sifre-goster
+                    type="password" data-sifre-goster="simge"
                     id="bilgi_sifre"
                     name="bilgi_sifre"
                     autocomplete="current-password"
@@ -1371,7 +1371,7 @@ $menu_kategorileri = [
             <input type="hidden" name="csrf_token" value="<?= guvenli($_SESSION["profil_csrf"]) ?>">
             <div class="form-grup">
                 <label for="silme-sifresi"><?= guvenli(ceviri("Mevcut Şifreniz", "Current Password")) ?></label>
-                <input type="password" data-sifre-goster id="silme-sifresi" name="silme_sifresi" autocomplete="current-password" required>
+                <input type="password" data-sifre-goster="simge" id="silme-sifresi" name="silme_sifresi" autocomplete="current-password" required>
             </div>
             <p>
                 <label>
@@ -1415,7 +1415,7 @@ $menu_kategorileri = [
                     <?= guvenli(ceviri("Mevcut Şifre", "Current Password")) ?>
                 </label>
                 <input
-                    type="password" data-sifre-goster
+                    type="password" data-sifre-goster="simge"
                     id="mevcut_sifre"
                     name="mevcut_sifre"
                     autocomplete="current-password"
@@ -1428,7 +1428,7 @@ $menu_kategorileri = [
                     <?= guvenli(ceviri("Yeni Şifre", "New Password")) ?>
                 </label>
                 <input
-                    type="password" data-sifre-goster
+                    type="password" data-sifre-goster="simge"
                     id="yeni_sifre"
                     name="yeni_sifre"
                     minlength="8"
@@ -1442,7 +1442,7 @@ $menu_kategorileri = [
                     <?= guvenli(ceviri("Yeni Şifre Tekrarı", "Confirm New Password")) ?>
                 </label>
                 <input
-                    type="password" data-sifre-goster
+                    type="password" data-sifre-goster="simge"
                     id="sifre_tekrar"
                     name="sifre_tekrar"
                     minlength="8"
@@ -1797,6 +1797,6 @@ if (basariKutusu) {
 </script>
 
 <script src="uye-formu.js?v=3" defer></script>
-<script src="sifre-goster.js" defer></script>
+<script src="../sifre-goster.js?v=20261223-3" defer></script>
 </body>
 </html>

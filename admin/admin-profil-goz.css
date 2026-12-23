@@ -70,3 +70,9 @@
 .ap-form .sifre-simgeli { position: relative; display: block; width: 100%; }
 .ap-form .sifre-simgeli input { width: 100%; padding-right: 48px !important; box-sizing: border-box; }
 .ap-form .sifre-simgeli button.sifre-goster { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); margin: 0 !important; padding: 0 !important; width: 36px !important; height: 36px; min-width: 0; border: 0 !important; background: transparent !important; color: #416647 !important; display: grid; place-items: center; box-shadow: none !important; }
+
+/* Ortak parola simgesi: form buton stillerinden bağımsız. */
+.sifre-simgeli { position: relative; display: block; width: 100%; min-width: 0; }
+.sifre-simgeli input[data-sifre-goster] { display: block; width: 100%; box-sizing: border-box; padding-inline-end: 48px !important; margin: 0 !important; }
+.sifre-simgeli button.sifre-goster { position: absolute !important; inset: 50% 4px auto auto !important; transform: translateY(-50%); display: grid !important; place-items: center; width: 36px !important; height: 36px !important; min-width: 0 !important; min-height: 0 !important; padding: 0 !important; margin: 0 !important; border: 0 !important; background: transparent !important; color: #416647 !important; box-shadow: none !important; }
+.sifre-simgeli button.sifre-goster:hover { background: #eaf2e4 !important; }

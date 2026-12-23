@@ -817,154 +817,12 @@ main { width: min(1180px, calc(100% - 40px)); margin: 30px auto 40px; }
 <?php if ($profil_gorunumu): ?>
 <link rel="stylesheet" href="profil-hesap.css?v=20261104-1">
 <?php endif; ?>
+<link rel="stylesheet" href="site-ust.css?v=20261124-1">
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
+<style id="aris-ortak-arka-plan">html body { background-color: #f5f0e6 !important; }</style>
 </head>
 <body>
-<header class="ilan-ust" id="aris-ortak-ust">
-    <a href="index.php" class="ilan-logo">
-        <img
-            src="images/aris-logoo.png"
-            alt="<?= guvenli(ceviri(
-                "Aris Pati Yuvası logosu",
-                "Aris Pati Yuvası logo"
-            )) ?>"
-            width="54"
-            height="54"
-        >
-        <span>
-            <strong>Aris Pati Yuvası</strong>
-            <small>
-                <?= guvenli(ceviri(
-                    "Her can dostuna bir yuva",
-                    "A home for every companion"
-                )) ?>
-            </small>
-        </span>
-    </a>
-    <div class="ust-sag">
-        <nav
-            class="dil-secici"
-            aria-label="<?= guvenli(ceviri(
-                "Dil seçimi",
-                "Language selection"
-            )) ?>"
-        >
-            <?php if ($sohbet && $sohbet["durum"] === "Onaylandı"): ?>
-                <button
-                    type="submit"
-                    form="mesaj-form"
-                    name="dil_secimi"
-                    value="tr"
-                    formnovalidate
-                    lang="tr"
-                    aria-label="Türkçe"
-                    <?= $dil === "tr" ? 'aria-current="true"' : "" ?>
-                >TR</button>
-                <button
-                    type="submit"
-                    form="mesaj-form"
-                    name="dil_secimi"
-                    value="en"
-                    formnovalidate
-                    lang="en"
-                    aria-label="English"
-                    <?= $dil === "en" ? 'aria-current="true"' : "" ?>
-                >EN</button>
-            <?php else: ?>
-                <a
-                    href="<?= guvenli(dil_linki("tr", $ilan_id, $kisi)) ?>"
-                    lang="tr"
-                    hreflang="tr"
-                    aria-label="Türkçe"
-                    <?= $dil === "tr" ? 'aria-current="true"' : "" ?>
-                >TR</a>
-                <a
-                    href="<?= guvenli(dil_linki("en", $ilan_id, $kisi)) ?>"
-                    lang="en"
-                    hreflang="en"
-                    aria-label="English"
-                    <?= $dil === "en" ? 'aria-current="true"' : "" ?>
-                >EN</a>
-            <?php endif; ?>
-        </nav>
-        <button class="mesaj-menu-dugmesi" type="button" aria-expanded="false"
-                aria-controls="mesaj-ana-menu" hidden><?= guvenli(ceviri("Menü", "Menu")) ?></button>
-        <nav
-            id="mesaj-ana-menu"
-            class="ilan-menu"
-            aria-label="<?= guvenli(ceviri(
-                "Ana menü",
-                "Main navigation"
-            )) ?>"
-        >
-            <a href="index.php">
-                <?= guvenli(ceviri("Ana Sayfa", "Home")) ?>
-            </a>
-            <a href="ilanlar.php">
-                <?= guvenli(ceviri("İlanlar", "Listings")) ?>
-            </a>
-            <div class="kategori-menu">
-                <button
-                    type="button"
-                    class="kategori-baslik"
-                    aria-controls="aris-kategori-listesi"
-                >
-                    <?= guvenli(ceviri(
-                        "Hayvan Kategorileri",
-                        "Animal Categories"
-                    )) ?>
-                    <span aria-hidden="true">▾</span>
-                </button>
-                <div class="kategori-acilir" id="aris-kategori-listesi">
-                    <?php foreach ($menu_kategorileri as $ad => $simge): ?>
-                        <a href="ilanlar.php?tur=<?= rawurlencode($ad) ?>">
-                            <span aria-hidden="true"><?= $simge ?></span>
-                            <span><?= guvenli(tur_adi($ad)) ?></span>
-                        </a>
-                    <?php endforeach; ?>
-                </div>
-            </div>
-            <a href="ilan-ver.php">
-                <?= guvenli(ceviri("İlan Ver", "Post a Listing")) ?>
-            </a>
-            <a href="blog.php">Blog</a>
-            <a href="hakkimizda.php">
-                <?= guvenli(ceviri("Hakkımızda", "About Us")) ?>
-            </a>
-            <a href="iletisim.php">
-                <?= guvenli(ceviri("İletişim", "Contact")) ?>
-            </a>
-            <a href="mesajlar.php" aria-current="page">
-                <?= guvenli(ceviri("Mesajlarım", "Messages")) ?>
-                <?php if ($okunmamis_mesaj_var): ?>
-                    <span
-                        class="mesaj-bildirim"
-                        role="img"
-                        aria-label="<?= guvenli(ceviri(
-                            "Okunmamış mesajınız var",
-                            "You have unread messages"
-                        )) ?>"
-                    ></span>
-                <?php endif; ?>
-            </a>
-            <a href="profil.php">
-                <?= guvenli(ceviri("Profilim", "My Profile")) ?>
-            </a>
-            <a
-                href="cikis.php"
-                onclick="return confirm(<?= guvenli(json_encode(
-                    ceviri(
-                        "Çıkış yapmak istediğinize emin misiniz?",
-                        "Are you sure you want to sign out?"
-                    ),
-                    JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
-                )) ?>);"
-            >
-                <?= guvenli(ceviri("Çıkış Yap", "Sign Out")) ?>
-            </a>
-        </nav>
-    </div>
-</header>
+<?php require __DIR__ . "/site-ust.php"; ?>
 <main<?= $profil_gorunumu ? ' class="hesap-duzen"' : "" ?>>
 <?php if ($profil_gorunumu): ?>
 <?php
@@ -1117,12 +975,25 @@ $hesap_uye = mysqli_fetch_assoc($hesap_sonuc) ?? [
 </main>
 <?php require __DIR__ . "/site-alt.php"; ?>
 <script>
-const menuDugmesi = document.querySelector(".mesaj-menu-dugmesi");
-menuDugmesi.hidden = false;
-menuDugmesi.addEventListener("click", function () {
-    const acik = this.getAttribute("aria-expanded") === "true";
-    this.setAttribute("aria-expanded", String(!acik));
-});
+// Preserve the unsent message when switching language from the shared header.
+const mesajDilForm = document.getElementById("mesaj-form");
+if (mesajDilForm) {
+    document.querySelectorAll("#aris-site-header .aris-language a").forEach(link => {
+        link.addEventListener("click", event => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            const button = document.createElement("button");
+            button.type = "submit";
+            button.name = "dil_secimi";
+            button.value = link.lang;
+            button.formNoValidate = true;
+            button.hidden = true;
+            mesajDilForm.appendChild(button);
+            mesajDilForm.requestSubmit(button);
+            button.remove();
+        });
+    });
+}
 
 const akis = document.getElementById("mesaj-akisi");
 const arama = document.getElementById("sohbet-ara");

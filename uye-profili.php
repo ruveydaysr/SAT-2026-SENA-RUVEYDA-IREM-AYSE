@@ -36,6 +36,7 @@ if ($profil) {
 <title><?= up_h($profil ? $profil['ad_soyad'] . ' | Aris Pati Yuvası' : up_t('Üye Bulunamadı', 'Member Not Found')) ?></title>
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
+<style id="aris-ortak-arka-plan">html body { background-color: #f5f0e6 !important; }</style>
 </head>
 <body class="up-sayfa">
 <?php require __DIR__ . '/site-ust.php'; ?>

@@ -21,6 +21,7 @@ document.querySelectorAll('input[type="password"][data-sifre-goster]').forEach((
             : (goster ? 'Şifreyi gizle' : 'Şifreyi göster');
         if (simgeli) {
             dugme.setAttribute('aria-label', etiket);
+            dugme.title = etiket;
             dugme.classList.toggle('sifre-acik', goster);
         } else {
             dugme.textContent = etiket;

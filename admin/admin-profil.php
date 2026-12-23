@@ -109,6 +109,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 require_once dirname(__DIR__) . '/profil-resim-islem.php';
                 aris_profil_resim_kaydet($_FILES['foto'] ?? [], $path);
             }
+            require_once __DIR__.'/audit-helper.php'; aris_audit($baglanti,$islem==='foto_sil'?'profile_photo_delete':'profile_photo_save');
             $_SESSION['admin_profil_basari'] = 'Profil fotoğrafınız güncellendi.';
             header('Location: admin-profil.php?bolum=duzenle'); exit;
         } catch (Throwable $e) {
@@ -189,6 +190,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                     mysqli_stmt_close($sorgu);
 
                     if ($kaydedildi) {
+                        require_once __DIR__.'/audit-helper.php'; aris_audit($baglanti,'profile_save');
                         $_SESSION["admin"] = $form_kullanici;
 
                         $_SESSION["admin_profil_basari"] =
@@ -267,6 +269,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 mysqli_stmt_close($sorgu);
 
                 if ($kaydedildi && $degisen === 1) {
+                    require_once __DIR__.'/audit-helper.php'; aris_audit($baglanti,'profile_password');
                     session_regenerate_id(true);
 
                     $_SESSION["admin_profil_csrf"] =
@@ -541,8 +544,8 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
     </style>
 <link rel="stylesheet" href="../site-ust.css?v=20261102-1">
 <link rel="stylesheet" href="admin-ust.css?v=20261102-1">
-<link rel="stylesheet" href="admin-profil-hesap.css?v=20261104-1">
-<link rel="stylesheet" href="admin-profil-goz.css?v=20261223-2">
+<link rel="stylesheet" href="admin-profil-hesap.css?v=20261223-5">
+<link rel="stylesheet" href="admin-profil-goz.css?v=20261223-3">
 </head>
 
 <body>
@@ -553,13 +556,14 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
 <aside class="ap-yan">
     <div class="ap-kimlik"><img src="<?= ap_guvenli(admin_foto_url($admin_id)) ?>" alt="" style="width:80px;height:80px;border-radius:50%;object-fit:cover;display:block;margin:0 auto 12px"><strong><?= ap_guvenli($yonetici['ad_soyad'] ?: $yonetici['kullanici_adi']) ?></strong><small><?= admin_h(admin_t('Admin Paneli')) ?></small></div>
     <nav class="ap-hesap-menu" aria-label="<?= admin_h(admin_t('Profilim')) ?>">
-        <h2><?= admin_h(admin_t('Profilim')) ?></h2>
-        <a href="admin-profil.php" <?= $ap_bolum === 'hesap' ? 'aria-current="page"' : '' ?>><?= admin_h(admin_t('Yönetici Bilgilerim')) ?></a>
-        <a href="admin-profil.php?bolum=duzenle" <?= $ap_bolum === 'duzenle' ? 'aria-current="page"' : '' ?>><?= admin_h(admin_t('Bilgilerimi Düzenle')) ?></a>
-        <a href="admin-profil.php?bolum=sifre" <?= $ap_bolum === 'sifre' ? 'aria-current="page"' : '' ?>><?= admin_h(admin_t('Şifremi Değiştir')) ?></a>
+        <h2><?= admin_h(($admin_dil === 'en' ? 'Account settings' : 'Hesap Ayarlarım')) ?></h2>
+        <a href="admin-profil.php" <?= $ap_bolum === 'hesap' ? 'aria-current="page"' : '' ?>><svg class="ap-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><?= admin_h(admin_t('Yönetici Bilgilerim')) ?></a>
+        <a href="admin-profil.php?bolum=duzenle" <?= $ap_bolum === 'duzenle' ? 'aria-current="page"' : '' ?>><svg class="ap-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 5 5 5M4 20l4-1L20 7l-4-4L4 15z"/></svg><?= admin_h(admin_t('Bilgilerimi Düzenle')) ?></a>
+        <a href="admin-profil.php?bolum=sifre" <?= $ap_bolum === 'sifre' ? 'aria-current="page"' : '' ?>><svg class="ap-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg><?= admin_h(admin_t('Şifremi Değiştir')) ?></a>
         <h2><?= admin_h(admin_t('Admin Paneli')) ?></h2>
-        <a href="admin-genel-bakis.php"><?= admin_h(admin_t('Genel Bakış')) ?></a>
-        <a href="admin-panel.php"><?= admin_h(admin_t('İlan Yönetimi')) ?></a>
+        <a href="admin-genel-bakis.php"><svg class="ap-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg><?= admin_h(admin_t('Genel Bakış')) ?></a>
+        <a href="admin-panel.php"><svg class="ap-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 9h6M9 13h6M9 17h6"/></svg><?= admin_h(admin_t('İlan Yönetimi')) ?></a>
+            <a class="ap-logout" href="admin-cikis.php"><svg class="ap-nav-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg><?= admin_h(admin_t("Çıkış Yap")) ?></a>
     </nav>
 </aside>
 <div class="ap-hesap-icerik">
@@ -718,7 +722,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
                     </label>
 
                     <input
-                        type="password" data-sifre-goster
+                        type="password" data-sifre-goster="simge"
                         id="bilgi_sifre"
                         name="bilgi_sifre"
                         autocomplete="current-password"
@@ -769,7 +773,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
                     </label>
 
                     <input
-                        type="password" data-sifre-goster
+                        type="password" data-sifre-goster="simge"
                         id="mevcut_sifre"
                         name="mevcut_sifre"
                         autocomplete="current-password"
@@ -783,7 +787,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
                     </label>
 
                     <input
-                        type="password" data-sifre-goster
+                        type="password" data-sifre-goster="simge"
                         id="yeni_sifre"
                         name="yeni_sifre"
                         minlength="8"
@@ -798,7 +802,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
                     </label>
 
                     <input
-                        type="password" data-sifre-goster
+                        type="password" data-sifre-goster="simge"
                         id="sifre_tekrar"
                         name="sifre_tekrar"
                         minlength="8"
@@ -836,7 +840,8 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
 </script>
 
 
-<script src="admin-profil-goz.js?v=20261223-2" defer></script>
+<script src="admin-profil-goz.js?v=20261223-3" defer></script>
 <?php require __DIR__ . "/admin-footer.php"; ?>
+<script>(()=>{const h=document.getElementById("aris-site-header");if(!h)return;const sync=()=>document.documentElement.style.setProperty("--aris-admin-profile-top",(h.getBoundingClientRect().height+16)+"px");sync();if(window.ResizeObserver)new ResizeObserver(sync).observe(h);window.addEventListener("resize",sync);})();</script>
 </body>
 </html>

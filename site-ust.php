@@ -6,8 +6,8 @@ function aris_ust_goster($db)
     $page = basename($_SERVER['SCRIPT_NAME'] ?? 'index.php');
     $lang = ($_SESSION['dil'] ?? 'tr') === 'en' ? 'en' : 'tr';
     $member = (int) ($_SESSION['uye_id'] ?? 0);
-    $unread = false;
-    $memberName = aris_ust_t('Profilim', 'My profile');
+    $unread = 0;
+    $memberName = trim((string) ($_SESSION['uye_adsoyad'] ?? '')) ?: aris_ust_t('Profilim', 'My profile');
     $memberPhoto = '';
     $noticeCount=0;
     if ($db && $member > 0) {
@@ -69,11 +69,11 @@ function aris_ust_goster($db)
         }
         if ($member > 0) {
             try {
-                $stmt = mysqli_prepare($db, 'SELECT id FROM ilan_mesajlari WHERE alici_id = ? AND okundu = 0 LIMIT 1');
+                $stmt = mysqli_prepare($db, 'SELECT COUNT(*) AS toplam FROM ilan_mesajlari WHERE alici_id = ? AND COALESCE(okundu,0) = 0');
                 if ($stmt) {
                     mysqli_stmt_bind_param($stmt, 'i', $member);
                     mysqli_stmt_execute($stmt);
-                    $unread = mysqli_num_rows(mysqli_stmt_get_result($stmt)) > 0;
+                    $unread = (int) (mysqli_fetch_assoc(mysqli_stmt_get_result($stmt))['toplam'] ?? 0);
                     mysqli_stmt_close($stmt);
                 }
             } catch (mysqli_sql_exception $e) {
@@ -90,9 +90,7 @@ function aris_ust_goster($db)
         ['hakkimizda.php', 'Hakkımızda', 'About Us'],
         ['iletisim.php', 'İletişim', 'Contact']
     ];
-    if ($member > 0) {
-        $links[] = ['mesajlar.php', 'Mesajlarım', 'Messages'];
-    } else {
+    if ($member <= 0) {
         $links[] = ['giris.php', 'Giriş Yap', 'Sign In'];
         $links[] = ['kayit.php', 'Kayıt Ol', 'Register'];
     }
@@ -121,9 +119,13 @@ function aris_ust_goster($db)
             <?php if ($memberPhoto): ?><img src="<?=aris_ust_h($memberPhoto)?>" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover"><?php else: ?><img src="admin/admin-avatar.svg" alt="" aria-hidden="true"><?php endif; ?>
             <span><?=aris_ust_h($memberName)?></span><span aria-hidden="true">⌄</span></summary>
             <div class="aris-account-list">
-            <a href="profil.php"><?=aris_ust_h(aris_ust_t('Profilim','My profile'))?></a>
-            <a href="final-merkez.php"><?=aris_ust_h(aris_ust_t('Bildirimler','Notifications'))?></a>
-            <a href="cikis.php"><?=aris_ust_h(aris_ust_t('Çıkış Yap','Sign out'))?></a>
+            <a href="profil.php"><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span class="aris-account-label"><?=aris_ust_h(aris_ust_t('Profilim','My profile'))?></span></a>
+            <a href="mesajlar.php" <?= $page === 'mesajlar.php' ? 'aria-current="page"' : '' ?>><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/></svg><span class="aris-account-label"><?=aris_ust_h(aris_ust_t('Mesajlarım','Messages'))?></span><?php if ($unread): ?><span class="aris-message-count" aria-label="<?=aris_ust_h(aris_ust_t('Okunmamış mesajlar','Unread messages'))?>"><?= $unread > 99 ? '99+' : $unread ?></span><?php endif; ?></a>
+            <a href="profil.php?bolum=ilanlar"><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="#fffdf8"/><path d="M9 11h6m-6 4h6m-6 4h4"/></svg><span class="aris-account-label"><?=aris_ust_h(aris_ust_t('İlanlarım','My listings'))?></span></a>
+            <a href="profil.php?bolum=favoriler"><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span class="aris-account-label"><?=aris_ust_h(aris_ust_t('Favorilerim','My favourites'))?></span></a>
+            <a href="profil.php?bolum=basvurular"><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z M14 2v6h6M8 13h8m-8 4h8"/></svg><span class="aris-account-label"><?=aris_ust_h(aris_ust_t('Başvurularım','My applications'))?></span></a>
+
+            <a href="cikis.php"><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg><span class="aris-account-label"><?=aris_ust_h(aris_ust_t('Çıkış Yap','Sign out'))?></span></a>
             </div></details><?php endif; ?></div>
             <button class="aris-menu-toggle" type="button" aria-expanded="false"
                     aria-controls="aris-navigation" aria-label="<?= aris_ust_h(aris_ust_t('Menü', 'Menu')) ?>" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
@@ -152,9 +154,7 @@ function aris_ust_goster($db)
                     <?php else: ?>
                         <a href="<?= aris_ust_h($url) ?>"
                            <?= $page === $url ? 'aria-current="page"' : '' ?>
-                           <?php if ($url === 'cikis.php'): ?>
-                           onclick="return confirm(<?= aris_ust_h(json_encode(aris_ust_t('Çıkış yapmak istediğinize emin misiniz?', 'Are you sure you want to sign out?'), JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT)) ?>);"
-                           <?php endif; ?>>
+>
                             <?= aris_ust_h(aris_ust_t($tr, $en)) ?>
                             <?php if ($url === 'mesajlar.php' && $unread): ?>
                                 <span class="aris-unread" role="img" aria-label="<?= aris_ust_h(aris_ust_t('Okunmamış mesajınız var', 'You have unread messages')) ?>"></span>
@@ -166,6 +166,47 @@ function aris_ust_goster($db)
         </div>
     </header>
 
+    <?php if ($member > 0): ?>
+    <dialog id="aris-logout-dialog" aria-labelledby="aris-logout-title" aria-describedby="aris-logout-description">
+        <div class="aris-logout-symbol"><svg width="27" height="27" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg></div>
+        <h2 id="aris-logout-title"><?= aris_ust_h(aris_ust_t('Çıkış Yap','Sign out')) ?></h2>
+        <p id="aris-logout-description"><?= aris_ust_h(aris_ust_t('Hesabınızdan çıkış yapmak istediğinizden emin misiniz?','Are you sure you want to sign out of your account?')) ?></p>
+        <div class="aris-logout-actions">
+            <button type="button" id="aris-logout-cancel" autofocus><?= aris_ust_h(aris_ust_t('Vazgeç','Cancel')) ?></button>
+            <a href="cikis.php" id="aris-logout-confirm"><?= aris_ust_h(aris_ust_t('Çıkış Yap','Sign out')) ?></a>
+        </div>
+    </dialog>
+    <?php endif; ?>
+    <style>
+    #aris-logout-dialog{box-sizing:border-box;width:min(420px,calc(100% - 32px));max-width:none;margin:auto;padding:28px;border:1px solid #e4ded2;border-radius:18px;background:#fff;color:#263c2b;text-align:center;box-shadow:0 18px 65px #0003;position:fixed;inset:0;height:fit-content}
+    #aris-logout-dialog::backdrop{background:rgba(15,25,18,.48)}
+    #aris-logout-dialog .aris-logout-symbol{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;background:#f5f0e6;color:#406646;margin:0 auto 14px}
+    #aris-logout-dialog h2{font-size:22px;margin:0 0 10px;color:#263c2b}
+    #aris-logout-dialog p{font-size:15px;line-height:1.6;margin:0 0 24px;color:#626762}
+    #aris-logout-dialog .aris-logout-actions{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+    #aris-logout-dialog .aris-logout-actions>*{box-sizing:border-box;display:flex;align-items:center;justify-content:center;width:100%;min-height:44px;padding:10px;border-radius:9px;font:inherit;font-weight:600;text-decoration:none;cursor:pointer;margin:0}
+    #aris-logout-cancel{background:#fff;color:#35463a;border:1px solid #d9ddd7}
+    #aris-logout-confirm{background:#a94442;color:#fff;border:1px solid #a94442}
+    #aris-logout-confirm:hover{background:#913735;color:#fff}
+    #aris-logout-cancel:hover{background:#f5f0e6}
+    </style>
+    <script>
+    (()=>{
+        const dialog=document.getElementById('aris-logout-dialog');
+        if(!dialog)return;
+        let trigger=null;
+        document.addEventListener('click',event=>{
+            const link=event.target.closest('a[href="cikis.php"]');
+            if(!link || dialog.contains(link))return;
+            event.preventDefault();
+            trigger=link;
+            if(!dialog.open)dialog.showModal();
+        },true);
+        document.getElementById('aris-logout-cancel').addEventListener('click',()=>dialog.close());
+        dialog.addEventListener('click',event=>{if(event.target===dialog){const r=dialog.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)dialog.close();}});
+        dialog.addEventListener('close',()=>{if(trigger){const menu=trigger.closest('details');if(menu)menu.open=true;trigger.focus();trigger=null;}});
+    })();
+    </script>
     <style>
     #aris-site-header .aris-account-row{display:flex;align-items:center;gap:12px;max-width:100%}
     #aris-site-header .aris-account{position:relative;margin:0;padding:0;background:none;border:0;color:white}
@@ -175,6 +216,12 @@ function aris_ust_goster($db)
     #aris-site-header .aris-account summary span:first-of-type{max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
     #aris-site-header .aris-account-list{position:absolute;right:0;top:calc(100% + 8px);z-index:1200;width:205px;padding:7px;background:#fffdf8;border:1px solid #ded6c6;border-radius:12px;box-shadow:0 10px 25px #14281930}
     #aris-site-header .aris-account-list a{display:block;padding:12px;color:#284b32;text-decoration:none;border-radius:7px;background:none;font-size:14px}
+    #aris-site-header .aris-account-list a{display:flex;align-items:center;justify-content:flex-start;gap:10px}
+    #aris-site-header .aris-account-icon{flex:0 0 19px;color:#406646}
+    #aris-site-header .aris-account-label{flex:1;min-width:0}
+    #aris-site-header .aris-account-list a:last-child .aris-account-icon{color:#963f3f}
+    #aris-site-header .aris-message-count{margin-left:auto;background:#dc2626;color:white;border-radius:999px;padding:2px 6px;font-size:11px;font-weight:700;line-height:16px}
+    #aris-site-header .aris-account-list a[aria-current="page"]{background:#e6eddf}
     #aris-site-header .aris-account-list a:hover{background:#e6eddf}
     #aris-site-header .aris-account-list a:last-child{color:#963f3f;border-top:1px solid #e4e1d8}
     @media(max-width:600px){#aris-site-header .aris-account-row{gap:4px}#aris-site-header .aris-account summary span:first-of-type{max-width:75px}}

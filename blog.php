@@ -610,9 +610,14 @@ foreach ($yazilar as $yazi_id => $yazi) {
             overflow-wrap: anywhere;
         }
 
+        .blog-geri-alani {
+            max-width: 850px;
+            margin: 0 auto 18px;
+        }
+
         .geri-buton {
             display: inline-block;
-            margin-top: 30px;
+            margin-top: 0;
             padding: 12px 18px;
             border-radius: 8px;
             background: #426b46;
@@ -691,6 +696,7 @@ foreach ($yazilar as $yazi_id => $yazi) {
     </style>
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
+<style id="aris-ortak-arka-plan">html body { background-color: #f5f0e6 !important; }</style>
 </head>
 
 <body>
@@ -698,21 +704,12 @@ foreach ($yazilar as $yazi_id => $yazi) {
 <?php require __DIR__ . "/site-ust.php"; ?>
 
 <main>
-    <div class="sayfa-yolu">
-        <a href="index.php">
-            <?= blog_ceviri("Ana Sayfa", "Home") ?>
-        </a>
-        ›
-        <a href="blog.php">Blog</a>
-
-        <?php if ($secili_yazi): ?>
-            › <?= blog_guvenli(
-                $kategori_adlari[$secili_yazi["kategori"]]
-            ) ?>
-        <?php endif; ?>
-    </div>
-
     <?php if ($secili_yazi): ?>
+        <div class="blog-geri-alani">
+            <a href="blog.php" class="geri-buton">
+                <?= blog_ceviri("← Bloglara Dön", "← Back to Blog") ?>
+            </a>
+        </div>
 
         <article class="yazi-detay">
             <img
@@ -750,12 +747,7 @@ foreach ($yazilar as $yazi_id => $yazi) {
                     </section>
                 <?php endforeach; ?>
 
-                <a href="blog.php" class="geri-buton">
-                    <?= blog_ceviri(
-                        "← Tüm Blog Yazıları",
-                        "← All Blog Posts"
-                    ) ?>
-                </a>
+
             </div>
         </article>
 

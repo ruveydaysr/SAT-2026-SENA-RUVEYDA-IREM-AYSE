@@ -1,6 +1,5 @@
 <?php
 session_start();
-require_once __DIR__ . "/aris-guvenlik.php";
 require_once __DIR__ . "/site-ust-ayar.php";
 require_once __DIR__ . "/uye-oturumu.php";
 
@@ -34,7 +33,6 @@ if ((int)($_SESSION["uye_id"] ?? 0) < 1) {
 }
 
 require_once __DIR__ . "/baglanti.php";
-require_once __DIR__ . "/final-ortak.php";
 require_once __DIR__ . "/uye-bilgileri.php";
 require_once __DIR__ . "/eposta-kodu.php";
 require_once __DIR__ . "/giris-siniri.php";
@@ -61,14 +59,26 @@ function profil_fotografi_yukle(array $dosya): ?string
         return null;
     }
 
-    $yol = "uploads/profil-" . bin2hex(random_bytes(16)) . ".jpg";
-    require_once __DIR__ . "/profil-resim-islem.php";
-    try {
-        aris_profil_resim_kaydet($dosya, __DIR__ . "/" . $yol);
-    } catch (Throwable $e) {
-        throw new InvalidArgumentException($e->getMessage() === 'GD'
-            ? ceviri("PHP GD eklentisini etkinleştirin.", "Enable the PHP GD extension.")
-            : ceviri("Fotoğraf yüklenemedi. JPG, PNG veya WEBP; en fazla 20 MB ve 25 megapiksel.", "Upload failed. JPG, PNG or WEBP; maximum 20 MB and 25 megapixels."));
+    $gecici = $dosya["tmp_name"] ?? "";
+    $uzantilar = [IMAGETYPE_JPEG => "jpg", IMAGETYPE_PNG => "png", IMAGETYPE_WEBP => "webp"];
+    $resim = $hata === UPLOAD_ERR_OK && is_uploaded_file($gecici)
+        && filesize($gecici) <= 2 * 1024 * 1024
+        ? @getimagesize($gecici)
+        : false;
+
+    if (!$resim || !isset($uzantilar[$resim[2]])) {
+        throw new InvalidArgumentException(ceviri(
+            "En fazla 2 MB boyutunda bir JPG, PNG veya WEBP fotoğrafı seçiniz.",
+            "Choose a JPG, PNG or WEBP photo up to 2 MB."
+        ));
+    }
+
+    $yol = "uploads/profil-" . bin2hex(random_bytes(16)) . "." . $uzantilar[$resim[2]];
+    if (!move_uploaded_file($gecici, __DIR__ . "/" . $yol)) {
+        throw new InvalidArgumentException(ceviri(
+            "Profil fotoğrafı kaydedilemedi.",
+            "The profile photo could not be saved."
+        ));
     }
 
     return $yol;
@@ -114,8 +124,8 @@ function durum_sinifi($durum)
 {
     $siniflar = [
         "Bekliyor" => "bekliyor",
-        "Onaylandı" => "onaylandi", "Sahiplendirildi" => "onaylandi",
-        "Reddedildi" => "reddedildi", "İptal Edildi" => "iptal"
+        "Onaylandı" => "onaylandi",
+        "Reddedildi" => "reddedildi"
     ];
 
     return $siniflar[$durum] ?? "";
@@ -127,8 +137,8 @@ function durum_adi($durum)
 
     $adlar = [
         "Bekliyor" => "Pending",
-        "Onaylandı" => "Approved", "Sahiplendirildi" => "Adopted",
-        "Reddedildi" => "Rejected", "İptal Edildi" => "Cancelled"
+        "Onaylandı" => "Approved",
+        "Reddedildi" => "Rejected"
     ];
 
     return $dil === "en" ? ($adlar[$durum] ?? $durum) : $durum;
@@ -398,7 +408,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                             "sifre_hash" => $uye["sifre"],
                             "kod_hash" => password_hash($kod, PASSWORD_DEFAULT),
                             "token" => bin2hex(random_bytes(32)),
-                            "bitis" => time() + 600,
+                            "bitis" => time() + 120,
                             "deneme" => 0,
                         ];
                         header("Location: uye-eposta-dogrula.php?islem=profil");
@@ -579,10 +589,11 @@ $_SESSION["uye_adsoyad"] = $uye["ad_soyad"];
 $_SESSION["uye_email"] = $uye["email"];
 
 $profil_bolum = filtre_degeri("bolum");
-if (!in_array($profil_bolum, ["hesap", "sifre", "ilanlar", "basvurular", "favoriler"], true)) {
-    $profil_bolum = "ilanlar";
+if (!in_array($profil_bolum, ["hesap", "sifre", "ilanlar", "basvurular", "favoriler", "sil"], true)) {
+    $profil_bolum = "hesap";
 }
-if ($bilgi_hata !== "" || $silme_hata !== "") { $profil_bolum = "hesap"; }
+if ($bilgi_hata !== "") { $profil_bolum = "hesap"; }
+if ($silme_hata !== "") { $profil_bolum = "sil"; }
 if ($sifre_hata !== "") { $profil_bolum = "sifre"; }
 
 /* İlanlar ve sayfalama */
@@ -594,7 +605,7 @@ if (!in_array($siralama, ["yeni", "eski"], true)) {
     $siralama = "yeni";
 }
 
- $gecerli_durumlar = ["Sahiplendirildi", "Onaylandı", "Bekliyor", "Reddedildi"];
+$gecerli_durumlar = ["Onaylandı", "Bekliyor", "Reddedildi"];
 
 if (!in_array($durum, $gecerli_durumlar, true)) {
     $durum = "";
@@ -602,7 +613,7 @@ if (!in_array($durum, $gecerli_durumlar, true)) {
 
 $sayfa = filter_input(INPUT_GET, "sayfa", FILTER_VALIDATE_INT);
 $sayfa = $sayfa && $sayfa > 0 ? $sayfa : 1;
-$limit = max(10, min(10000, (int)($_GET["daha"] ?? 10)));
+$limit = 6;
 
 $where = "uye_id = ?
           AND (hayvan_adi LIKE ? OR ilan_basligi LIKE ?)";
@@ -646,7 +657,7 @@ $ilanlar = veri_getir(
 $basvurular = veri_getir(
     $baglanti,
     "SELECT b.id, b.ilan_id, b.durum, b.basvuru_tarihi,
-            i.hayvan_adi, i.tur, i.sehir, i.fotograf
+            i.hayvan_adi, i.tur, i.sehir
      FROM sahiplenme_basvurulari b
      LEFT JOIN ilanlar i ON b.ilan_id = i.id
      WHERE b.uye_id = ?
@@ -1177,13 +1188,22 @@ $menu_kategorileri = [
             .kart-icerik { flex-direction: column; gap: 15px; }
             .profil-fotograf { width: 100%; height: 200px; }
         }
-    .basvuru-kart{display:flex;gap:20px;align-items:flex-start;background:#fffdf8}.basvuru-foto{width:150px;height:150px;object-fit:cover;border-radius:10px;flex-shrink:0}.basvuru-bilgi{flex:1;min-width:0}.basvuru-kart .basvuru-iptal-form{margin:12px 0 0;padding:0;border:0;background:transparent;box-shadow:none}.basvuru-kart .basvuru-iptal{display:inline-block;width:auto;padding:9px 14px;border:1px solid #a34840;border-radius:7px;background:transparent;color:#a34840;cursor:pointer;font-weight:600}.basvuru-kart .basvuru-iptal:hover{background:#a34840;color:white}.profil-durum.iptal{background:#eee;color:#555}@media(max-width:600px){.basvuru-kart{flex-direction:column}.basvuru-foto{width:100%;height:180px}}
     </style>
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
 <link rel="stylesheet" href="profil-hesap.css?v=20261104-1">
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
 <link rel="stylesheet" href="uye-telefon.css">
-<link rel="stylesheet" href="sifre-goster.css">
+<link rel="stylesheet" href="sifre-goster.css?v=20261223-3">
+<style id="aris-ortak-arka-plan">html body { background-color: #f5f0e6 !important; }</style>
+<style id="aris-profil-menu-v2">
+.hesap-menu a {display:flex;align-items:center;gap:9px;padding:9px 10px;}
+.hesap-menu .aris-account-icon {flex:0 0 19px;color:#406646;}
+.hesap-menu a.hesap-tehlike,.hesap-menu a.hesap-tehlike .aris-account-icon {color:#a34840;}
+.hesap-menu a.hesap-tehlike:hover,.hesap-menu a.hesap-tehlike[aria-current="page"] {background:#f9eae7;border-left-color:#a34840;}
+@media(min-width:851px){.hesap-yan{position:sticky;top:calc(var(--aris-profil-header, 124px) + 12px);max-height:calc(100vh - var(--aris-profil-header, 124px) - 24px);overflow-y:auto;scrollbar-width:thin;}}
+.hesap-icerik > section[id]{scroll-margin-top:calc(var(--aris-profil-header, 124px) + 16px);}
+</style>
+<script>document.addEventListener('DOMContentLoaded',function(){const h=document.getElementById('aris-site-header');if(!h)return;const sync=()=>document.documentElement.style.setProperty('--aris-profil-header',h.getBoundingClientRect().height+'px');sync();window.addEventListener('resize',sync);if(window.ResizeObserver)new ResizeObserver(sync).observe(h);});</script>
 </head>
 
 <body>
@@ -1209,18 +1229,17 @@ $menu_kategorileri = [
         <small><?= guvenli(ceviri('Hesabım', 'My Account')) ?></small>
     </div>
     <nav class="hesap-menu" aria-label="<?= guvenli(ceviri('Hesap menüsü', 'Account navigation')) ?>">
-        <h2><?= guvenli(ceviri('İlan ve Başvurularım', 'Listings and Applications')) ?></h2>
-        <?php foreach ([
-            'ilanlar' => ['İlanlarım', 'My Listings'],
-            'basvurular' => ['Sahiplenme Başvurularım', 'Adoption Applications'],
-            'favoriler' => ['Favorilerim', 'My Favourites']
-        ] as $anahtar => $etiket): ?>
-            <a href="profil.php?bolum=<?= $anahtar ?>" <?= $profil_bolum === $anahtar ? 'aria-current="page"' : '' ?>><?= guvenli(ceviri($etiket[0], $etiket[1])) ?></a>
-        <?php endforeach; ?>
-        <a href="mesajlar.php?gorunum=profil"><?= guvenli(ceviri('Mesajlarım', 'My Messages')) ?></a>
         <h2><?= guvenli(ceviri('Hesap Ayarlarım', 'Account Settings')) ?></h2>
-        <a href="profil.php?bolum=hesap" <?= $profil_bolum === 'hesap' ? 'aria-current="page"' : '' ?>><?= guvenli(ceviri('Kullanıcı Bilgilerim', 'My Details')) ?></a>
-        <a href="profil.php?bolum=sifre" <?= $profil_bolum === 'sifre' ? 'aria-current="page"' : '' ?>><?= guvenli(ceviri('Şifremi Değiştir', 'Change Password')) ?></a>
+        <a href="profil.php?bolum=hesap" <?= $profil_bolum === 'hesap' ? 'aria-current="page"' : '' ?>><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2"/></svg><span><?= guvenli(ceviri('Kullanıcı Bilgilerim', 'My Details')) ?></span></a>
+        <a href="profil.php?bolum=sifre" <?= $profil_bolum === 'sifre' ? 'aria-current="page"' : '' ?>><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span><?= guvenli(ceviri('Şifremi Değiştir', 'Change Password')) ?></span></a>
+        <h2><?= guvenli(ceviri('İlan ve Başvurularım', 'Listings and Applications')) ?></h2>
+        <a href="profil.php?bolum=ilanlar" <?= $profil_bolum === 'ilanlar' ? 'aria-current="page"' : '' ?>><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="#fffdf8"/><path d="M9 11h6m-6 4h6m-6 4h4"/></svg><span><?= guvenli(ceviri('İlanlarım', 'My Listings')) ?></span></a>
+        <a href="profil.php?bolum=basvurular" <?= $profil_bolum === 'basvurular' ? 'aria-current="page"' : '' ?>><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z M14 2v6h6M8 13h8m-8 4h8"/></svg><span><?= guvenli(ceviri('Sahiplenme Başvurularım', 'Adoption Applications')) ?></span></a>
+        <a href="profil.php?bolum=favoriler" <?= $profil_bolum === 'favoriler' ? 'aria-current="page"' : '' ?>><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></svg><span><?= guvenli(ceviri('Favorilerim', 'My Favourites')) ?></span></a>
+        <a href="mesajlar.php?gorunum=profil"><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-4-.9L3 21l1.9-5.5a9 9 0 0 1-.9-4A8.5 8.5 0 0 1 12.5 3 8.5 8.5 0 0 1 21 11.5Z"/></svg><span><?= guvenli(ceviri('Mesajlarım', 'My Messages')) ?></span></a>
+        <h2><?= guvenli(ceviri('Hesap İşlemleri', 'Account Actions')) ?></h2>
+        <a href="profil.php?bolum=sil" class="hesap-tehlike" <?= $profil_bolum === 'sil' ? 'aria-current="page"' : '' ?>><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 6h18M8 6V3h8v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/></svg><span><?= guvenli(ceviri('Hesabımı Sil', 'Delete My Account')) ?></span></a>
+        <a href="cikis.php" class="hesap-tehlike"><svg class="aris-account-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M10 17l5-5-5-5m5 5H3m9-9h7a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-7"/></svg><span><?= guvenli(ceviri('Çıkış Yap', 'Sign out')) ?></span></a>
     </nav>
     <a class="hesap-yeni" href="ilan-ver.php">+ <?= guvenli(ceviri('Yeni İlan Ver', 'Post a New Listing')) ?></a>
 </aside>
@@ -1284,7 +1303,7 @@ $menu_kategorileri = [
                 <label for="profil-fotografi"><?= guvenli(ceviri("Profil Fotoğrafı", "Profile Photo")) ?></label>
                 <input type="file" id="profil-fotografi" name="profil_fotografi"
                        accept="image/jpeg,image/png,image/webp" aria-describedby="profil-foto-notu">
-                <small class="alan-notu" id="profil-foto-notu"><?= guvenli(ceviri("JPG, PNG veya WEBP. En fazla 20 MB.", "JPG, PNG or WEBP. Up to 20 MB.")) ?></small>
+                <small class="alan-notu" id="profil-foto-notu"><?= guvenli(ceviri("JPG, PNG veya WEBP. En fazla 2 MB.", "JPG, PNG or WEBP. Up to 2 MB.")) ?></small>
             </div>
             <?php endif; ?>
 
@@ -1333,7 +1352,7 @@ $menu_kategorileri = [
                     <?= guvenli(ceviri("Mevcut Şifreniz", "Current Password")) ?>
                 </label>
                 <input
-                    type="password" data-sifre-goster
+                    type="password" data-sifre-goster="simge"
                     id="bilgi_sifre"
                     name="bilgi_sifre"
                     autocomplete="current-password"
@@ -1348,6 +1367,8 @@ $menu_kategorileri = [
             </div>
         </form>
     </section>
+<?php endif; ?>
+<?php if ($profil_bolum === "sil"): ?>
     <section class="profil-bolum" id="hesabi-sil">
         <h2><?= guvenli(ceviri("Hesabımı Sil", "Delete My Account")) ?></h2>
         <p><?= guvenli(ceviri(
@@ -1357,12 +1378,12 @@ $menu_kategorileri = [
         <?php if ($silme_hata !== ""): ?>
             <p role="alert"><?= guvenli($silme_hata) ?></p>
         <?php endif; ?>
-        <form action="profil.php?bolum=hesap#hesabi-sil" method="POST" class="hesap-form">
+        <form action="profil.php?bolum=sil#hesabi-sil" method="POST" class="hesap-form">
             <input type="hidden" name="islem" value="hesap_sil">
             <input type="hidden" name="csrf_token" value="<?= guvenli($_SESSION["profil_csrf"]) ?>">
             <div class="form-grup">
                 <label for="silme-sifresi"><?= guvenli(ceviri("Mevcut Şifreniz", "Current Password")) ?></label>
-                <input type="password" data-sifre-goster id="silme-sifresi" name="silme_sifresi" autocomplete="current-password" required>
+                <input type="password" data-sifre-goster="simge" id="silme-sifresi" name="silme_sifresi" autocomplete="current-password" required>
             </div>
             <p>
                 <label>
@@ -1406,7 +1427,7 @@ $menu_kategorileri = [
                     <?= guvenli(ceviri("Mevcut Şifre", "Current Password")) ?>
                 </label>
                 <input
-                    type="password" data-sifre-goster
+                    type="password" data-sifre-goster="simge"
                     id="mevcut_sifre"
                     name="mevcut_sifre"
                     autocomplete="current-password"
@@ -1419,7 +1440,7 @@ $menu_kategorileri = [
                     <?= guvenli(ceviri("Yeni Şifre", "New Password")) ?>
                 </label>
                 <input
-                    type="password" data-sifre-goster
+                    type="password" data-sifre-goster="simge"
                     id="yeni_sifre"
                     name="yeni_sifre"
                     minlength="8"
@@ -1433,7 +1454,7 @@ $menu_kategorileri = [
                     <?= guvenli(ceviri("Yeni Şifre Tekrarı", "Confirm New Password")) ?>
                 </label>
                 <input
-                    type="password" data-sifre-goster
+                    type="password" data-sifre-goster="simge"
                     id="sifre_tekrar"
                     name="sifre_tekrar"
                     minlength="8"
@@ -1609,10 +1630,7 @@ $menu_kategorileri = [
             </p>
         <?php endif; ?>
 
-        <?php if ($sayfa === 1 && $toplam_ilan > $limit): ?>
-  <div class="aris-more-wrap" id="aris-more-list"><a class="aris-more" href="<?= htmlspecialchars('?' . http_build_query(array_merge($_GET, ['sayfa'=>1,'daha'=>min(10000, $limit+10)])) . '#aris-more-list', ENT_QUOTES, 'UTF-8') ?>"><?= (($_SESSION['dil'] ?? 'tr') === 'en' || ($admin_dil ?? '') === 'en') ? 'Load more' : 'Daha Fazla Göster' ?></a></div>
-<?php endif; ?>
-<?php if ($toplam_sayfa > 1): ?>
+        <?php if ($toplam_sayfa > 1): ?>
             <nav
                 class="profil-sayfalama"
                 aria-label="<?= guvenli(ceviri(
@@ -1651,22 +1669,33 @@ $menu_kategorileri = [
     </section>
 <?php endif; ?>
 <?php if ($profil_bolum === "basvurular"): ?>
-    <section class="profil-bolum">
+    <section class="profil-bolum aris-applications">
+        <style>
+        .aris-applications .aris-app-head{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-bottom:20px;padding-bottom:16px;border-bottom:1px solid #dedfd4}
+        .aris-applications .aris-app-head h2{margin:0}
+        .aris-applications .aris-app-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 16px;border:1px solid #406646;border-radius:8px;background:#406646;color:#fff;text-decoration:none;font-weight:600}
+        .aris-applications .aris-app-btn:hover{background:#315438;color:#fff}
+        .aris-applications .aris-app-empty{text-align:center;padding:28px 12px 32px;display:flex;flex-direction:column;align-items:center;gap:16px}
+        .aris-applications .aris-app-empty p{margin:0;color:#406646}
+        .aris-applications .aris-app-icon{display:grid;place-items:center;width:64px;height:64px;border-radius:50%;background:#e4ebdd;color:#406646}
+        .aris-applications .aris-app-empty .aris-app-btn{background:transparent;color:#406646}
+        .aris-applications .aris-app-empty .aris-app-btn:hover{background:#e4ebdd}
+        </style>
+        <div class="aris-app-head">
         <h2>
             <?= guvenli(ceviri(
                 "Sahiplenme Başvurularım",
                 "My Adoption Applications"
             )) ?>
         </h2>
+        <?php if ($basvurular): ?>
+            <a class="aris-app-btn" href="final-merkez.php"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="#406646"/><path d="M9 11h6m-6 4h6"/></svg><?= guvenli(ceviri("Başvurularımı Yönet", "Manage Applications")) ?></a>
+        <?php endif; ?>
+        </div>
 
-        <?php af_flash(); ?>
         <?php if ($basvurular): ?>
             <?php foreach ($basvurular as $basvuru): ?>
-                <article class="profil-kart basvuru-kart">
-                    <?php $foto = profil_fotografi($basvuru["fotograf"] ?? ""); if ($foto !== ""): ?>
-                    <img class="basvuru-foto" src="<?=guvenli($foto)?>" alt="" loading="lazy">
-                    <?php endif; ?>
-                    <div class="basvuru-bilgi">
+                <article class="profil-kart">
                     <h3><?= guvenli(
                         $basvuru["hayvan_adi"]
                             ?? ceviri("İlan silinmiş", "Listing deleted")
@@ -1702,24 +1731,19 @@ $menu_kategorileri = [
                             <?= guvenli(durum_adi($basvuru["durum"])) ?>
                         </span>
                     </p>
-                <?php if ($basvuru['durum'] === 'Bekliyor'): ?>
-                    <form class="basvuru-iptal-form" method="post" action="final-islem.php" onsubmit="return confirm(<?=guvenli(json_encode(ceviri('Başvuruyu iptal etmek istediğinize emin misiniz?', 'Cancel this application?')))?>)">
-                        <input type="hidden" name="token" value="<?=guvenli(af_token())?>">
-                        <input type="hidden" name="action" value="cancel">
-                        <input type="hidden" name="id" value="<?=(int)$basvuru['id']?>">
-                        <input type="hidden" name="from_profile" value="1">
-                        <button type="submit" class="basvuru-iptal"><?=guvenli(ceviri('Başvuruyu İptal Et','Cancel Application'))?></button>
-                    </form>
-                    <?php endif; ?>
-                    </div></article>
+                </article>
             <?php endforeach; ?>
         <?php else: ?>
+            <div class="aris-app-empty">
+            <span class="aris-app-icon"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="4" width="14" height="18" rx="2"/><rect x="9" y="2" width="6" height="4" rx="1" fill="#e4ebdd"/><path d="M9 11h6m-6 4h6"/></svg></span>
             <p>
                 <?= guvenli(ceviri(
                     "Henüz sahiplenme başvurusu yapmadınız.",
                     "You have not submitted an adoption application yet."
                 )) ?>
             </p>
+            <a class="aris-app-btn" href="ilanlar.php"><?= guvenli(ceviri("İlanları Keşfet", "Explore Listings")) ?></a>
+            </div>
         <?php endif; ?>
     </section>
 <?php endif; ?>
@@ -1763,8 +1787,7 @@ $menu_kategorileri = [
                         ><?= guvenli(ceviri("İlanı İncele", "View Listing")) ?></a>
 
                         <form action="favori-sil.php" method="POST">
-                            <?= aris_csrf_field() ?>
-                        <input
+                            <input
                                 type="hidden"
                                 name="ilan_id"
                                 value="<?= (int)$favori["id"] ?>"
@@ -1806,6 +1829,6 @@ if (basariKutusu) {
 </script>
 
 <script src="uye-formu.js?v=3" defer></script>
-<script src="sifre-goster.js" defer></script>
+<script src="sifre-goster.js?v=20261223-3" defer></script>
 </body>
 </html>

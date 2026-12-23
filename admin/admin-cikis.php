@@ -1,6 +1,7 @@
 <?php
 
 session_start();
+if (!empty($_SESSION['admin'])) { require_once __DIR__.'/../baglanti.php'; require_once __DIR__.'/audit-helper.php'; aris_audit($baglanti,'logout'); }
 unset(
     $_SESSION['admin'],
     $_SESSION['admin_profil_csrf'],

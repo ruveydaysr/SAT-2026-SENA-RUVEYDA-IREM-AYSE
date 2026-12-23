@@ -859,6 +859,7 @@ $menu_kategorileri = [
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
 
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
+<style id="aris-ortak-arka-plan">html body { background-color: #f5f0e6 !important; }</style>
 </head>
 
 <body>
@@ -881,29 +882,7 @@ $menu_kategorileri = [
 
     <?php if ($ilan): ?>
 
-        <nav
-            class="yol"
-            aria-label="<?= guvenli(ceviri(
-                "Sayfa konumu",
-                "Breadcrumb"
-            )) ?>"
-        >
-            <a href="index.php">
-                <?= guvenli(ceviri("Ana Sayfa", "Home")) ?>
-            </a>
-
-            <span>/</span>
-
-            <a href="ilanlar.php">
-                <?= guvenli(ceviri("İlanlar", "Listings")) ?>
-            </a>
-
-            <span>/</span>
-
-            <span>
-                <?= guvenli(tur_adi($ilan["tur"] ?? "")) ?>
-            </span>
-        </nav>
+        
 
         <h1><?= guvenli($baslik) ?></h1>
 

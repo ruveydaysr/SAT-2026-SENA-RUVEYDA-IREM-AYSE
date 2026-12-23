@@ -1,5 +1,8 @@
 <?php
 session_start();
+if (!empty($_SESSION["uye_id"])) {
+    require_once __DIR__ . "/baglanti.php";
+}
 header('Cache-Control: no-store');
 header('Referrer-Policy: no-referrer');
 
@@ -46,7 +49,7 @@ $token_kosulu = "s.token_hash = UNHEX(?) AND s.kullanildi = 0
 
 try {
     if ($istek === 'POST' || $token_hash !== null) {
-        require __DIR__ . '/baglanti.php';
+        require_once __DIR__ . '/baglanti.php';
     }
 
     if ($token_hash !== null) {
@@ -179,7 +182,7 @@ $baslik = $hesap ? $yazi('Yeni Şifre Belirle', 'Set a New Password') : $yazi('�
     <title><?= $h($baslik) ?> – Aris Pati Yuvası</title>
     <link rel="stylesheet" href="site-ust.css">
     <link rel="stylesheet" href="site-alt.css">
-    <link rel="stylesheet" href="sifre-goster.css?v=2">
+    <link rel="stylesheet" href="sifre-goster.css?v=20261223-3">
     <style>
         body { margin: 0; background: #f5f8f4; color: #183a2b; font-family: system-ui, sans-serif; }
         .sifirlama { box-sizing: border-box; max-width: 29rem; margin: 3rem auto; padding: 1.5rem; border-radius: 1rem; background: white; }
@@ -190,6 +193,7 @@ $baslik = $hesap ? $yazi('Yeni Şifre Belirle', 'Set a New Password') : $yazi('�
         .sifirlama [type=submit] { background: #24553e; color: white; border: 0; padding: .75rem 1rem; border-radius: .4rem; font: inherit; cursor: pointer; }
         .sifirlama a { color: #24553e; }
     </style>
+<style id="aris-ortak-arka-plan">html body { background-color: #f5f0e6 !important; }</style>
 </head>
 <body>
 <?php require __DIR__ . '/site-ust.php'; ?>
@@ -225,6 +229,6 @@ $baslik = $hesap ? $yazi('Yeni Şifre Belirle', 'Set a New Password') : $yazi('�
     <p><a href="giris.php"><?= $h($yazi('Girişe dön', 'Back to sign in')) ?></a></p>
 </main>
 <?php require __DIR__ . '/site-alt.php'; ?>
-<script src="sifre-goster.js?v=2" defer></script>
+<script src="sifre-goster.js?v=20261223-3" defer></script>
 </body>
 </html>

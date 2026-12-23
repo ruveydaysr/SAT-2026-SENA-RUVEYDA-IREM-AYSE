@@ -88,6 +88,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 af_q("UPDATE sahiplenme_basvurulari SET durum='Reddedildi' WHERE id=?", 'i', $id);
                 af_notice($basvuru['uye_id'],$ilanId,'Başvuru reddedildi','Sahiplenme başvurunuz yönetim tarafından reddedildi.');
             }
+            af_q('INSERT INTO aris_log(admin,islem) VALUES(?,?)','ss',(string)$_SESSION['admin'],'application_'.$islem.' #'.$id);
             $baglanti->commit();
             $mesaj = 'Başvuru durumu güncellendi.';
         } catch (Throwable $e) {

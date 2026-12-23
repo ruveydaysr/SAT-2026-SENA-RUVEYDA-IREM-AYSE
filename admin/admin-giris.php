@@ -106,6 +106,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
                 : "Kod gönderilemedi. E-posta ayarlarını kontrol edip bir dakika sonra tekrar dene.";
         }
  else {
+            require_once __DIR__.'/audit-helper.php'; aris_audit($baglanti,'login_failed',$admin['kullanici_adi']??'unknown');
             giris_siniri_sayacini_kaydet($baglanti, "admin", $email);
             $hata = admin_t("E-posta veya şifre yanlış.");
         }
@@ -312,7 +313,7 @@ $giris_kalan_sure = giris_siniri_kalan_sure("admin");
     </style>
 <link rel="stylesheet" href="../site-ust.css?v=20261102-1">
 <link rel="stylesheet" href="admin-ust.css?v=20261102-1">
-<link rel="stylesheet" href="../sifre-goster.css?v=2">
+<link rel="stylesheet" href="../sifre-goster.css?v=20261223-3">
 <link rel="stylesheet" href="../hesap-karti.css?v=2">
 <link rel="stylesheet" href="../site-alt.css?v=20261104-1">
 </head>
@@ -410,7 +411,7 @@ $alt_dil = $admin_dil;
 require __DIR__ . "/../site-alt.php";
 ?>
 
-<script src="../sifre-goster.js?v=2" defer></script>
+<script src="../sifre-goster.js?v=20261223-3" defer></script>
 <script src="../giris-sayaci.js?v=2" defer></script>
 </body>
 </html>

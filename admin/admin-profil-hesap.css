@@ -22,3 +22,10 @@ footer.ap-alt { display:block;margin:50px 0 0;padding:0;border-top:1px solid #35
 .ap-alt a:hover { color:white;text-decoration:underline; }
 .ap-alt small { flex-basis:100%;padding-top:18px;border-top:1px solid #6a8665; }
 @media(max-width:700px) { main.ap-hesap-duzen { grid-template-columns:minmax(0,1fr);gap:20px; } .ap-hesap-menu { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));padding:8px; } .ap-hesap-menu h2 { grid-column:1/-1; } .ap-hesap-icerik .ap-bilgiler { grid-template-columns:1fr; } .ap-hesap-icerik > .ap-kutu,.ap-hesap-icerik > .ap-ozet { padding:18px; } }
+
+body:has(main.ap-hesap-duzen){background:#F5F0E6;}
+.ap-hesap-menu a{display:flex;align-items:center;gap:10px;}
+.ap-hesap-menu .ap-nav-icon{flex:none;color:#406646;}
+.ap-hesap-menu a.ap-logout{color:#a94442;border-top:1px solid #ece7dc;margin-top:12px;}
+.ap-hesap-menu a.ap-logout .ap-nav-icon{color:#a94442;}
+@media(min-width:801px){.ap-yan{position:sticky;top:var(--aris-admin-profile-top,150px);max-height:calc(100vh - var(--aris-admin-profile-top,150px) - 16px);overflow:auto;}}

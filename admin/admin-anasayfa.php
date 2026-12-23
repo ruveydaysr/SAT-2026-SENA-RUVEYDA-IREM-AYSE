@@ -797,6 +797,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         mysqli_stmt_execute($query);
         mysqli_stmt_close($query);
 
+        require_once __DIR__.'/audit-helper.php'; aris_audit($baglanti,'homepage_save');
         mysqli_commit($baglanti);
         $transaction = false;
 

@@ -144,7 +144,7 @@ if ($post_istegi && !$dil_degisti) {
                 $_SESSION["uye_eposta_gonderim"] = time();
 
                 if (eposta_dogrulama_kodu_gonder($email, $kod, $dil === "en")) {
-                    $bekleyen["bitis"] = time() + 600;
+                    $bekleyen["bitis"] = time() + 120;
                     $_SESSION["bekleyen_uye_kaydi"] = $bekleyen;
                     unset($_SESSION["kayit_token"]);
                     header("Location: uye-eposta-dogrula.php");
@@ -517,8 +517,9 @@ if ($post_istegi && !$dil_degisti) {
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
 <link rel="stylesheet" href="site-alt.css?v=20261104-1">
 <link rel="stylesheet" href="uye-telefon.css">
-<link rel="stylesheet" href="sifre-goster.css?v=2">
+<link rel="stylesheet" href="sifre-goster.css?v=20261223-3">
 <link rel="stylesheet" href="hesap-karti.css?v=2">
+<style id="aris-ortak-arka-plan">html body { background-color: #f5f0e6 !important; }</style>
 </head>
 
 <body>
@@ -671,7 +672,7 @@ if ($post_istegi && !$dil_degisti) {
 <?php require __DIR__ . "/site-alt.php"; ?>
 
 <script src="uye-formu.js?v=3" defer></script>
-<script src="sifre-goster.js?v=2" defer></script>
+<script src="sifre-goster.js?v=20261223-3" defer></script>
 <script src="kvkk-pencere.js" defer></script>
 </body>
 </html>
