@@ -1,0 +1,21 @@
+ .aris-more-wrap{display:flex;flex-direction:column;align-items:center;gap:8px;margin:18px auto;width:100%;clear:both;grid-column:1/-1}.aris-more{display:inline-flex;justify-content:center;align-items:center;background:#406647!important;color:#fff!important;border:0;border-radius:9px;padding:12px 24px;min-height:44px;font:600 14px Arial,sans-serif;text-decoration:none;cursor:pointer}.aris-more:hover{background:#284b32!important}.aris-more-count{font-size:13px;color:#526653}.aris-more-hidden{display:none!important}
+@media(max-width:700px){.ap-kimlik,.hesap-kimlik{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;text-align:center!important;gap:6px!important;padding:20px!important}.ap-kimlik img,.hesap-kimlik .hesap-avatar{width:76px!important;height:76px!important;margin:0 auto 5px!important;border-radius:50%;object-fit:cover}.ap-hesap-menu,.hesap-menu{display:flex!important;flex-direction:column!important;gap:5px!important}.ap-hesap-menu a,.hesap-menu a{display:block!important;min-height:44px;padding:12px!important;white-space:normal!important;overflow-wrap:anywhere}.ap-hesap-menu h2,.hesap-menu h2{width:100%!important}.ap-hesap-icerik,.hesap-icerik,.ap-yan,.hesap-yan{min-width:0!important;width:100%!important}.ap-bilgiler p,.profil-bilgileri p{overflow-wrap:anywhere}.ap-form input,.hesap-form input{max-width:100%;min-width:0}.tablo-alani{max-width:100%;overflow-x:auto!important}.admin-ilan-grid>article{min-width:0;overflow-wrap:anywhere}.aris-more{width:min(100%,320px)}}
+
+@media(max-width:700px){
+body:has(.uye-islemler) .tablo-alani{overflow:visible!important;width:100%;min-width:0}
+body:has(.uye-islemler) .tablo-alani table,body:has(.uye-islemler) .tablo-alani tbody{display:block;width:100%!important;min-width:0!important}
+body:has(.uye-islemler) .tablo-alani thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+body:has(.uye-islemler) .tablo-alani tbody tr{display:flex;flex-direction:column;gap:0;background:#fffdf8;border:1px solid #deded0;border-radius:12px;padding:14px;margin:0 0 12px;min-width:0}
+body:has(.uye-islemler) .tablo-alani td{display:block;width:100%!important;min-width:0!important;max-width:100%;padding:8px 0!important;border:0;white-space:normal!important;overflow-wrap:anywhere;font-size:14px}
+body:has(.uye-islemler) .tablo-alani td:nth-child(2){order:-1;display:flex;align-items:center;font-size:16px;font-weight:700}
+body:has(.uye-islemler) .tablo-alani td:nth-child(2)>span{flex-shrink:0}
+body:has(.uye-islemler) .tablo-alani td:first-child:not([colspan])::before{content:'Üye No: ';font-weight:600}
+html[lang^="en"] body:has(.uye-islemler) .tablo-alani td:first-child:not([colspan])::before{content:'Member ID: '}
+body:has(.uye-islemler) .uye-islemler{display:grid;grid-template-columns:1fr;gap:8px;width:100%}
+body:has(.uye-islemler) .uye-islemler>a,body:has(.uye-islemler) .uye-islemler>button{display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;min-height:44px;text-align:center;white-space:normal}
+}
+
+/* Üye işlemleri: engelle ve engeli kaldır renkleri */
+body .tablo-alani .uye-islemler button.uye-engel[data-action="block"]{background:#a33e36!important;color:#fff!important;border-color:#a33e36!important}
+body .tablo-alani .uye-islemler button.uye-engel[data-action="block"]:hover{background:#853029!important;border-color:#853029!important}
+body .tablo-alani .uye-islemler button.uye-engel[data-action="unblock"]{background:#406647!important;color:#fff!important;border-color:#406647!important}

@@ -196,11 +196,11 @@ $sayilar = mysqli_fetch_assoc($sonuc);
             </small>
         </a>
 
-        <div class="istatistik-karti">
+        <a href="admin-panel.php?durum=<?= rawurlencode('Sahiplendirildi') ?>" class="istatistik-karti">
             <span><?= admin_h($admin_dil === 'en' ? 'Adopted Animals' : 'Sahiplendirilen Hayvanlar') ?></span>
             <strong><?= (int) $sayilar["sahiplendirilen_ilan"] ?></strong>
-            <small><?= admin_h($admin_dil === 'en' ? 'Completed adoptions' : 'Tamamlanan sahiplendirmeler') ?></small>
-        </div>
+            <small><?= admin_h($admin_dil === 'en' ? 'View adopted animals →' : 'Sahiplendirilen hayvanları görüntüle →') ?></small>
+        </a>
 
         <a href="admin-basvurular.php" class="istatistik-karti">
             <span>

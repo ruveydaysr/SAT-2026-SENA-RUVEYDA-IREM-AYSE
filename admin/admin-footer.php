@@ -22,3 +22,5 @@ body > .aris-admin-footer { margin-top:auto; flex-shrink:0; width:100%; backgrou
   </div>
  </div>
 </footer>
+
+<link rel="stylesheet" href="../aris-liste-son.css?v=3"><script src="../aris-liste-son.js?v=1" defer></script>

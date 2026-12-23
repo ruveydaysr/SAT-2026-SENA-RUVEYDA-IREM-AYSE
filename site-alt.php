@@ -68,3 +68,5 @@ $alt_yazi = static function ($tr, $en) use ($alt_en) {
     </div>
 </section>
 <script src="<?= $alt_site_yolu ?>cerez-tercihleri.js?v=6" defer></script>
+
+<link rel="stylesheet" href="<?= $alt_site_yolu ?>aris-liste-son.css?v=1"><script src="<?= $alt_site_yolu ?>aris-liste-son.js?v=1" defer></script>

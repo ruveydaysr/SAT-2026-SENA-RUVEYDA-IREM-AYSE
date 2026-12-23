@@ -156,6 +156,11 @@ if ($post_istegi && $ilan && !$dil_degisti) {
         $sorgu = null;
 
         try {
+            $baglanti->begin_transaction();
+            $lock = $baglanti->prepare("SELECT durum FROM ilanlar WHERE id=? FOR UPDATE");
+            $lock->bind_param("i", $ilan_id); $lock->execute();
+            $active = $lock->get_result()->fetch_assoc(); $lock->close();
+            if (($active["durum"] ?? "") !== "Onaylandı") throw new mysqli_sql_exception("Inactive listing");
             $sql = "INSERT INTO sahiplenme_basvurulari
                     (
                         ilan_id, uye_id, adsoyad,
@@ -189,6 +194,10 @@ if ($post_istegi && $ilan && !$dil_degisti) {
                         "Your adoption application has been submitted successfully."
                     );
 
+                    require_once __DIR__.'/final-ortak.php';
+                    $owner=af_rows('SELECT uye_id FROM ilanlar WHERE id=?','i',$ilan_id)[0]??null;
+                    if($owner && (int)$owner['uye_id']!==$uye_id) af_notice($owner['uye_id'],$ilan_id,'Yeni sahiplenme başvurusu','İlanınıza yeni bir sahiplenme başvurusu geldi.');
+                    $baglanti->commit();
                     $basarili = true;
 
                     $_SESSION["sahiplen_token"] = bin2hex(random_bytes(32));
@@ -205,6 +214,7 @@ if ($post_istegi && $ilan && !$dil_degisti) {
                 "An error occurred while saving your application."
             );
         } finally {
+            if (empty($basarili)) $baglanti->rollback();
             if ($sorgu instanceof mysqli_stmt) {
                 mysqli_stmt_close($sorgu);
             }

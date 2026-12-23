@@ -62,3 +62,7 @@
 .sifre-simgeli .sifre-acik .sifre-simge-cizgi {
     visibility: visible;
 }
+
+.sifre-simgeli { width: 100%; min-width: 0; }
+.sifre-simgeli input[data-sifre-goster="simge"] { width: 100%; box-sizing: border-box; min-width: 0; padding-right: 48px; }
+.sifre-simgeli button.sifre-goster { background: transparent; color: #416647; box-shadow: none; }

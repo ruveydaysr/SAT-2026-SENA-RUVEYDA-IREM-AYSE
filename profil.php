@@ -34,6 +34,7 @@ if ((int)($_SESSION["uye_id"] ?? 0) < 1) {
 }
 
 require_once __DIR__ . "/baglanti.php";
+require_once __DIR__ . "/final-ortak.php";
 require_once __DIR__ . "/uye-bilgileri.php";
 require_once __DIR__ . "/eposta-kodu.php";
 require_once __DIR__ . "/giris-siniri.php";
@@ -60,26 +61,14 @@ function profil_fotografi_yukle(array $dosya): ?string
         return null;
     }
 
-    $gecici = $dosya["tmp_name"] ?? "";
-    $uzantilar = [IMAGETYPE_JPEG => "jpg", IMAGETYPE_PNG => "png", IMAGETYPE_WEBP => "webp"];
-    $resim = $hata === UPLOAD_ERR_OK && is_uploaded_file($gecici)
-        && filesize($gecici) <= 2 * 1024 * 1024
-        ? @getimagesize($gecici)
-        : false;
-
-    if (!$resim || !isset($uzantilar[$resim[2]])) {
-        throw new InvalidArgumentException(ceviri(
-            "En fazla 2 MB boyutunda bir JPG, PNG veya WEBP fotoğrafı seçiniz.",
-            "Choose a JPG, PNG or WEBP photo up to 2 MB."
-        ));
-    }
-
-    $yol = "uploads/profil-" . bin2hex(random_bytes(16)) . "." . $uzantilar[$resim[2]];
-    if (!move_uploaded_file($gecici, __DIR__ . "/" . $yol)) {
-        throw new InvalidArgumentException(ceviri(
-            "Profil fotoğrafı kaydedilemedi.",
-            "The profile photo could not be saved."
-        ));
+    $yol = "uploads/profil-" . bin2hex(random_bytes(16)) . ".jpg";
+    require_once __DIR__ . "/profil-resim-islem.php";
+    try {
+        aris_profil_resim_kaydet($dosya, __DIR__ . "/" . $yol);
+    } catch (Throwable $e) {
+        throw new InvalidArgumentException($e->getMessage() === 'GD'
+            ? ceviri("PHP GD eklentisini etkinleştirin.", "Enable the PHP GD extension.")
+            : ceviri("Fotoğraf yüklenemedi. JPG, PNG veya WEBP; en fazla 20 MB ve 25 megapiksel.", "Upload failed. JPG, PNG or WEBP; maximum 20 MB and 25 megapixels."));
     }
 
     return $yol;
@@ -125,8 +114,8 @@ function durum_sinifi($durum)
 {
     $siniflar = [
         "Bekliyor" => "bekliyor",
-        "Onaylandı" => "onaylandi",
-        "Reddedildi" => "reddedildi"
+        "Onaylandı" => "onaylandi", "Sahiplendirildi" => "onaylandi",
+        "Reddedildi" => "reddedildi", "İptal Edildi" => "iptal"
     ];
 
     return $siniflar[$durum] ?? "";
@@ -138,8 +127,8 @@ function durum_adi($durum)
 
     $adlar = [
         "Bekliyor" => "Pending",
-        "Onaylandı" => "Approved",
-        "Reddedildi" => "Rejected"
+        "Onaylandı" => "Approved", "Sahiplendirildi" => "Adopted",
+        "Reddedildi" => "Rejected", "İptal Edildi" => "Cancelled"
     ];
 
     return $dil === "en" ? ($adlar[$durum] ?? $durum) : $durum;
@@ -605,7 +594,7 @@ if (!in_array($siralama, ["yeni", "eski"], true)) {
     $siralama = "yeni";
 }
 
-$gecerli_durumlar = ["Onaylandı", "Bekliyor", "Reddedildi"];
+ $gecerli_durumlar = ["Sahiplendirildi", "Onaylandı", "Bekliyor", "Reddedildi"];
 
 if (!in_array($durum, $gecerli_durumlar, true)) {
     $durum = "";
@@ -613,7 +602,7 @@ if (!in_array($durum, $gecerli_durumlar, true)) {
 
 $sayfa = filter_input(INPUT_GET, "sayfa", FILTER_VALIDATE_INT);
 $sayfa = $sayfa && $sayfa > 0 ? $sayfa : 1;
-$limit = 6;
+$limit = max(10, min(10000, (int)($_GET["daha"] ?? 10)));
 
 $where = "uye_id = ?
           AND (hayvan_adi LIKE ? OR ilan_basligi LIKE ?)";
@@ -657,7 +646,7 @@ $ilanlar = veri_getir(
 $basvurular = veri_getir(
     $baglanti,
     "SELECT b.id, b.ilan_id, b.durum, b.basvuru_tarihi,
-            i.hayvan_adi, i.tur, i.sehir
+            i.hayvan_adi, i.tur, i.sehir, i.fotograf
      FROM sahiplenme_basvurulari b
      LEFT JOIN ilanlar i ON b.ilan_id = i.id
      WHERE b.uye_id = ?
@@ -1188,6 +1177,7 @@ $menu_kategorileri = [
             .kart-icerik { flex-direction: column; gap: 15px; }
             .profil-fotograf { width: 100%; height: 200px; }
         }
+    .basvuru-kart{display:flex;gap:20px;align-items:flex-start;background:#fffdf8}.basvuru-foto{width:150px;height:150px;object-fit:cover;border-radius:10px;flex-shrink:0}.basvuru-bilgi{flex:1;min-width:0}.basvuru-kart .basvuru-iptal-form{margin:12px 0 0;padding:0;border:0;background:transparent;box-shadow:none}.basvuru-kart .basvuru-iptal{display:inline-block;width:auto;padding:9px 14px;border:1px solid #a34840;border-radius:7px;background:transparent;color:#a34840;cursor:pointer;font-weight:600}.basvuru-kart .basvuru-iptal:hover{background:#a34840;color:white}.profil-durum.iptal{background:#eee;color:#555}@media(max-width:600px){.basvuru-kart{flex-direction:column}.basvuru-foto{width:100%;height:180px}}
     </style>
 <link rel="stylesheet" href="site-ust.css?v=20261124-1">
 <link rel="stylesheet" href="profil-hesap.css?v=20261104-1">
@@ -1294,7 +1284,7 @@ $menu_kategorileri = [
                 <label for="profil-fotografi"><?= guvenli(ceviri("Profil Fotoğrafı", "Profile Photo")) ?></label>
                 <input type="file" id="profil-fotografi" name="profil_fotografi"
                        accept="image/jpeg,image/png,image/webp" aria-describedby="profil-foto-notu">
-                <small class="alan-notu" id="profil-foto-notu"><?= guvenli(ceviri("JPG, PNG veya WEBP. En fazla 2 MB.", "JPG, PNG or WEBP. Up to 2 MB.")) ?></small>
+                <small class="alan-notu" id="profil-foto-notu"><?= guvenli(ceviri("JPG, PNG veya WEBP. En fazla 20 MB.", "JPG, PNG or WEBP. Up to 20 MB.")) ?></small>
             </div>
             <?php endif; ?>
 
@@ -1619,7 +1609,10 @@ $menu_kategorileri = [
             </p>
         <?php endif; ?>
 
-        <?php if ($toplam_sayfa > 1): ?>
+        <?php if ($sayfa === 1 && $toplam_ilan > $limit): ?>
+  <div class="aris-more-wrap" id="aris-more-list"><a class="aris-more" href="<?= htmlspecialchars('?' . http_build_query(array_merge($_GET, ['sayfa'=>1,'daha'=>min(10000, $limit+10)])) . '#aris-more-list', ENT_QUOTES, 'UTF-8') ?>"><?= (($_SESSION['dil'] ?? 'tr') === 'en' || ($admin_dil ?? '') === 'en') ? 'Load more' : 'Daha Fazla Göster' ?></a></div>
+<?php endif; ?>
+<?php if ($toplam_sayfa > 1): ?>
             <nav
                 class="profil-sayfalama"
                 aria-label="<?= guvenli(ceviri(
@@ -1657,7 +1650,7 @@ $menu_kategorileri = [
         <?php endif; ?>
     </section>
 <?php endif; ?>
-<?php if ($profil_bolum === "basvurular"): ?><p><a href="final-merkez.php"><?=guvenli(ceviri("Başvuruları yönet ve iptal et","Manage and cancel applications"))?></a></p>
+<?php if ($profil_bolum === "basvurular"): ?>
     <section class="profil-bolum">
         <h2>
             <?= guvenli(ceviri(
@@ -1666,9 +1659,14 @@ $menu_kategorileri = [
             )) ?>
         </h2>
 
+        <?php af_flash(); ?>
         <?php if ($basvurular): ?>
             <?php foreach ($basvurular as $basvuru): ?>
-                <article class="profil-kart">
+                <article class="profil-kart basvuru-kart">
+                    <?php $foto = profil_fotografi($basvuru["fotograf"] ?? ""); if ($foto !== ""): ?>
+                    <img class="basvuru-foto" src="<?=guvenli($foto)?>" alt="" loading="lazy">
+                    <?php endif; ?>
+                    <div class="basvuru-bilgi">
                     <h3><?= guvenli(
                         $basvuru["hayvan_adi"]
                             ?? ceviri("İlan silinmiş", "Listing deleted")
@@ -1704,7 +1702,16 @@ $menu_kategorileri = [
                             <?= guvenli(durum_adi($basvuru["durum"])) ?>
                         </span>
                     </p>
-                </article>
+                <?php if ($basvuru['durum'] === 'Bekliyor'): ?>
+                    <form class="basvuru-iptal-form" method="post" action="final-islem.php" onsubmit="return confirm(<?=guvenli(json_encode(ceviri('Başvuruyu iptal etmek istediğinize emin misiniz?', 'Cancel this application?')))?>)">
+                        <input type="hidden" name="token" value="<?=guvenli(af_token())?>">
+                        <input type="hidden" name="action" value="cancel">
+                        <input type="hidden" name="id" value="<?=(int)$basvuru['id']?>">
+                        <input type="hidden" name="from_profile" value="1">
+                        <button type="submit" class="basvuru-iptal"><?=guvenli(ceviri('Başvuruyu İptal Et','Cancel Application'))?></button>
+                    </form>
+                    <?php endif; ?>
+                    </div></article>
             <?php endforeach; ?>
         <?php else: ?>
             <p>

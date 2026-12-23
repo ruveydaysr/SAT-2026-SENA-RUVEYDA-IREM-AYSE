@@ -3,6 +3,7 @@ function af_h($v){return htmlspecialchars((string)$v,ENT_QUOTES,'UTF-8');}
 function af_t($tr,$en){return ($_SESSION['dil']??$_SESSION['admin_dil']??'tr')==='en'?$en:$tr;}
 function af_q($sql,$types='',...$args){global $baglanti;$s=$baglanti->prepare($sql);if($types)$s->bind_param($types,...$args);$s->execute();return $s;}
 function af_rows($sql,$types='',...$args){return af_q($sql,$types,...$args)->get_result()->fetch_all(MYSQLI_ASSOC);}
+function af_notice($uid,$ilan,$title,$message){if((int)$uid>0) af_q('INSERT INTO aris_sahiplenme_bildirim (uye_id,ilan_id,baslik,mesaj) VALUES (?,?,?,?)','iiss',(int)$uid,(int)$ilan,$title,$message);}
 function af_token(){if(empty($_SESSION['af_token']))$_SESSION['af_token']=bin2hex(random_bytes(32));return $_SESSION['af_token'];}
 function af_form($action,$id=0,$admin=false){echo '<form method="post" enctype="multipart/form-data" action="'.($admin?'admin-final.php':'final-islem.php').'" class="af-form"><input type="hidden" name="token" value="'.af_h(af_token()).'"><input type="hidden" name="action" value="'.af_h($action).'"><input type="hidden" name="id" value="'.(int)$id.'">';}
 function af_check(){if(!is_string($_POST['token']??null)||!hash_equals(af_token(),$_POST['token'])){http_response_code(403);exit('Invalid token');}}

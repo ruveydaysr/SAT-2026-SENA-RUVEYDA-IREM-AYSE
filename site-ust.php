@@ -9,15 +9,40 @@ function aris_ust_goster($db)
     $unread = false;
     $memberName = aris_ust_t('Profilim', 'My profile');
     $memberPhoto = '';
+    $noticeCount=0;
     if ($db && $member > 0) {
         try {
             $q = $db->prepare('SELECT * FROM uyeler WHERE id=? LIMIT 1');
             $q->bind_param('i', $member); $q->execute();
             $u = $q->get_result()->fetch_assoc(); $q->close();
             $memberName = $u['ad_soyad'] ?? $memberName;
-            $f = basename((string)($u['profil_fotografi'] ?? ''));
-            if (preg_match('/^[a-f0-9]{32}\.(jpg|jpeg|png|webp)$/i', $f) && is_file(__DIR__.'/uploads/'.$f)) $memberPhoto='uploads/'.$f;
+
+            $photo = trim((string)($u['profil_fotografi'] ?? ''));
+            // Resolve the same stored relative path used by profil.php.
+            $photo = str_replace('\\', '/', $photo);
+            $photo = preg_replace('~^/?(?:hayvan/|\./)~i', '', $photo);
+            if ($photo !== '' && !str_contains($photo, '..') && !preg_match('~[:?#\x00-\x1f]~', $photo)) {
+                $root = realpath(__DIR__);
+                foreach ([$photo, 'uploads/' . $photo, 'images/' . $photo] as $relative) {
+                    $file = realpath(__DIR__ . '/' . ltrim($relative, '/'));
+                    if ($file === false || !is_file($file) || !str_starts_with($file, $root . DIRECTORY_SEPARATOR)) continue;
+                    if (!preg_match('~\.(jpg|jpeg|png|webp|gif|avif|bmp)$~i', $file)) continue;
+                    $relative = str_replace(DIRECTORY_SEPARATOR, '/', substr($file, strlen($root) + 1));
+                    $memberPhoto = implode('/', array_map('rawurlencode', explode('/', $relative))) . '?v=' . filemtime($file);
+                    break;
+                }
+            }
         } catch (Throwable $e) { error_log('ARIS header profile unavailable'); }
+    }
+    // Count independently of the profile query, including legacy NULL read flags.
+    if ($member > 0 && $db) {
+        foreach (['aris_ilan_bildirim', 'aris_sahiplenme_bildirim'] as $table) {
+            try {
+                $n = $db->prepare("SELECT COUNT(*) FROM $table WHERE uye_id=? AND COALESCE(okundu,0)=0");
+                $n->bind_param('i', $member); $n->execute();
+                $n->bind_result($count); $n->fetch(); $noticeCount += (int)$count; $n->close();
+            } catch (Throwable $e) { error_log('ARIS notice count unavailable: '.$table); }
+        }
     }
     $categories = [
         'Kedi' => ['Cat', 'kedi.png'],
@@ -91,8 +116,9 @@ function aris_ust_goster($db)
                 <?php endforeach; ?>
             </nav>
             <?php if ($member > 0): ?>
+            <a href="final-merkez.php" style="position:relative;color:white;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;overflow:visible;text-decoration:none" aria-label="<?=aris_ust_h(aris_ust_t('Bildirimler','Notifications'))?>"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></svg><?php if($noticeCount):?><span style="position:absolute;top:-3px;right:-5px;z-index:2;background:#dc2626;color:#fff;border:2px solid #416647;border-radius:999px;min-width:19px;height:19px;padding:0 3px;box-sizing:border-box;display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;line-height:1"><?=$noticeCount > 99 ? "99+" : $noticeCount?></span><?php endif;?></a>
             <details class="aris-account"><summary>
-            <?php if ($memberPhoto): ?><img src="<?=aris_ust_h($memberPhoto)?>" alt=""><?php else: ?><svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M3 22v-3a9 9 0 0 1 18 0v3z"/></svg><?php endif; ?>
+            <?php if ($memberPhoto): ?><img src="<?=aris_ust_h($memberPhoto)?>" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover"><?php else: ?><img src="admin/admin-avatar.svg" alt="" aria-hidden="true"><?php endif; ?>
             <span><?=aris_ust_h($memberName)?></span><span aria-hidden="true">⌄</span></summary>
             <div class="aris-account-list">
             <a href="profil.php"><?=aris_ust_h(aris_ust_t('Profilim','My profile'))?></a>
@@ -100,7 +126,7 @@ function aris_ust_goster($db)
             <a href="cikis.php"><?=aris_ust_h(aris_ust_t('Çıkış Yap','Sign out'))?></a>
             </div></details><?php endif; ?></div>
             <button class="aris-menu-toggle" type="button" aria-expanded="false"
-                    aria-controls="aris-navigation" hidden><?= aris_ust_h(aris_ust_t('Menü', 'Menu')) ?></button>
+                    aria-controls="aris-navigation" aria-label="<?= aris_ust_h(aris_ust_t('Menü', 'Menu')) ?>" hidden><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
             <nav id="aris-navigation" class="aris-navigation" aria-label="<?= aris_ust_h(aris_ust_t('Ana menü', 'Main navigation')) ?>">
                 <?php foreach ($links as [$url, $tr, $en]): ?>
                     <?php if ($url === 'categories'): ?>
@@ -152,6 +178,23 @@ function aris_ust_goster($db)
     #aris-site-header .aris-account-list a:hover{background:#e6eddf}
     #aris-site-header .aris-account-list a:last-child{color:#963f3f;border-top:1px solid #e4e1d8}
     @media(max-width:600px){#aris-site-header .aris-account-row{gap:4px}#aris-site-header .aris-account summary span:first-of-type{max-width:75px}}
+    @media(max-width:800px){
+      #aris-site-header{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:8px;padding:10px 14px;position:sticky;top:0;z-index:1000}
+      #aris-site-header .aris-brand{grid-column:1;grid-row:1;min-width:0;gap:8px}
+      #aris-site-header .aris-brand > img{width:40px;height:40px}
+      #aris-site-header .aris-brand strong{font-size:17px;line-height:21px}
+      #aris-site-header .aris-brand small{margin:0;font-size:10px;line-height:14px}
+      #aris-site-header .aris-header-right{display:contents}
+      #aris-site-header .aris-account-row{grid-column:1/-1;grid-row:2;width:100%;gap:8px}
+      #aris-site-header .aris-account{margin-left:auto;min-width:0}
+      #aris-site-header .aris-account summary{padding:3px;min-height:44px;gap:5px}
+      #aris-site-header .aris-account summary span:first-of-type{max-width:100px}
+      #aris-site-header .aris-menu-toggle:not([hidden]){grid-column:2;grid-row:1;width:44px;height:44px;padding:0;justify-content:center}
+      #aris-site-header .aris-navigation{grid-column:1/-1;grid-row:3;display:flex;flex-direction:column;align-items:stretch;width:100%;gap:2px;max-height:50vh;max-height:50dvh;overflow-y:auto;overscroll-behavior:contain}
+      #aris-site-header .aris-navigation > a,#aris-site-header .aris-categories > summary{justify-content:flex-start;min-height:44px;padding:10px 12px;font-size:14px;white-space:normal}
+      #aris-site-header .aris-menu-toggle[aria-expanded="false"] + .aris-navigation{display:none}
+      #aris-site-header .aris-category-list{position:static;width:100%;max-width:100%;box-shadow:none}
+    }
     </style>
     <script>
     (() => {

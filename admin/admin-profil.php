@@ -106,25 +106,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             if ($islem === 'foto_sil') {
                 if (is_file($path) && !unlink($path)) throw new RuntimeException();
             } else {
-                $f = $_FILES['foto'] ?? [];
-                if (($f['error'] ?? -1) !== UPLOAD_ERR_OK || $f['size'] > 5*1024*1024 || !is_uploaded_file($f['tmp_name'])) throw new RuntimeException();
-                $info = @getimagesize($f['tmp_name']);
-                if (!$info || !in_array($info[2], [IMAGETYPE_JPEG, IMAGETYPE_PNG, IMAGETYPE_WEBP], true) || $info[0]*$info[1] > 16000000) throw new RuntimeException();
-                $im = @imagecreatefromstring(file_get_contents($f['tmp_name']));
-                if (!$im) throw new RuntimeException();
-                $scale = min(1, 512/max($info[0],$info[1]));
-                $w = max(1,(int)($info[0]*$scale)); $h = max(1,(int)($info[1]*$scale));
-                $dst = imagecreatetruecolor($w,$h);
-                imagefill($dst,0,0,imagecolorallocate($dst,255,255,255));
-                imagecopyresampled($dst,$im,0,0,0,0,$w,$h,$info[0],$info[1]);
-                if (!is_dir($dir) && !mkdir($dir,0755,true)) throw new RuntimeException();
-                if (!imagejpeg($dst,$path,90)) throw new RuntimeException();
-                imagedestroy($im); imagedestroy($dst);
+                require_once dirname(__DIR__) . '/profil-resim-islem.php';
+                aris_profil_resim_kaydet($_FILES['foto'] ?? [], $path);
             }
             $_SESSION['admin_profil_basari'] = 'Profil fotoğrafınız güncellendi.';
             header('Location: admin-profil.php?bolum=duzenle'); exit;
         } catch (Throwable $e) {
-            $bilgi_hata = 'Fotoğraf işlemi başarısız. GD eklentisini ve dosyayı kontrol edin (JPG, PNG, WEBP; en fazla 5 MB).';
+            $bilgi_hata = $e->getMessage() === 'GD' ? 'PHP GD eklentisini etkinleştirin.' : 'Fotoğraf işlemi başarısız. JPG, PNG, WEBP; en fazla 20 MB ve 25 megapiksel.';
         }
     } elseif ($islem === "bilgi_guncelle") {
         $mevcut_sifre = ap_post("bilgi_sifre");
@@ -554,7 +542,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
 <link rel="stylesheet" href="../site-ust.css?v=20261102-1">
 <link rel="stylesheet" href="admin-ust.css?v=20261102-1">
 <link rel="stylesheet" href="admin-profil-hesap.css?v=20261104-1">
-<link rel="stylesheet" href="../sifre-goster.css">
+<link rel="stylesheet" href="admin-profil-goz.css?v=20261223-2">
 </head>
 
 <body>
@@ -580,7 +568,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
 <section class="ap-kutu" id="foto"><h3><?= admin_h(admin_t('Profil fotoğrafı')) ?></h3>
 <form action="admin-profil.php?bolum=duzenle" method="post" enctype="multipart/form-data" class="ap-form">
 <input type="hidden" name="csrf_token" value="<?= ap_guvenli($_SESSION['admin_profil_csrf']) ?>">
-<label for="foto">JPG / PNG / WEBP (5 MB)</label><input id="foto" type="file" name="foto" accept="image/jpeg,image/png,image/webp">
+<label for="foto">JPG / PNG / WEBP (20 MB)</label><input id="foto" type="file" name="foto" accept="image/jpeg,image/png,image/webp">
 <div><button class="ap-buton" name="islem" value="foto_yukle"><?= admin_h(admin_t('Fotoğrafı kaydet')) ?></button> <button class="ap-buton" name="islem" value="foto_sil"><?= admin_h(admin_t('Fotoğrafı kaldır')) ?></button></div>
 </form></section><?php endif; ?>
 <?php if ($ap_bolum === "hesap"): ?><section class="ap-ozet">
@@ -848,7 +836,7 @@ if ($sifre_hata !== '') { $ap_bolum = 'sifre'; }
 </script>
 
 
-<script src="../sifre-goster.js" defer></script>
+<script src="admin-profil-goz.js?v=20261223-2" defer></script>
 <?php require __DIR__ . "/admin-footer.php"; ?>
 </body>
 </html>

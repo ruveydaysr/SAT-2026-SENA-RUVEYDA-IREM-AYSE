@@ -4,6 +4,7 @@ require_once __DIR__ . "/aris-guvenlik.php";
 require_once __DIR__ . "/site-ust-ayar.php";
 
 require_once __DIR__ . "/baglanti.php";
+require_once __DIR__ . "/ilan-avatar.php";
 
 /* Dil tercihi */
 if (
@@ -172,11 +173,7 @@ if (!$ilan) {
     http_response_code(404);
 }
 
-$sahip_fotografi = (string)($ilan["sahip_fotografi"] ?? "");
-$sahip_fotografi_var = preg_match(
-    '~\Auploads/profil-[a-f0-9]{32}\.(?:jpg|png|webp)\z~',
-    $sahip_fotografi
-) && is_file(__DIR__ . "/" . $sahip_fotografi);
+$sahip_fotografi = aris_ilan_avatar($ilan["sahip_fotografi"] ?? "");
 
 $baslik = $ilan
     ? (
@@ -1038,11 +1035,7 @@ $menu_kategorileri = [
                     )) ?>
                 </h2>
 
-                <?php if ($sahip_fotografi_var): ?>
-                    <img class="sahip-simge" src="<?= guvenli($sahip_fotografi) ?>" alt="">
-                <?php else: ?>
-                    <div class="sahip-simge" aria-hidden="true">👤</div>
-                <?php endif; ?>
+                <img class="sahip-simge" src="<?= guvenli($sahip_fotografi) ?>" alt="" width="56" height="56">
 
                 <h3 class="sahip-adi">
                     <?= guvenli(

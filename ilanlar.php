@@ -4,6 +4,7 @@ require_once __DIR__ . "/aris-guvenlik.php";
 
 require_once __DIR__ . "/site-ust-ayar.php";
 require_once __DIR__ . "/baglanti.php";
+require_once __DIR__ . "/ilan-avatar.php";
 
 /* Dil tercihi */
 if (
@@ -476,7 +477,7 @@ $sayim = veri_getir(
 );
 
 $toplam_ilan = (int)$sayim[0]["toplam"];
-$ilan_sayisi = 8;
+$ilan_sayisi = max(10, min(10000, (int)($_GET["daha"] ?? 10)));
 
 $sayfa = filter_input(INPUT_GET, "sayfa", FILTER_VALIDATE_INT);
 $sayfa = $sayfa && $sayfa > 0 ? $sayfa : 1;
@@ -1407,6 +1408,21 @@ $js_metinleri = [
             .ilan-karti { transition: none; }
             .ilan-karti:hover { transform: none; }
         }
+        .mobil-filtre-ac {display:none;}
+        @media(max-width:800px){
+          .mobil-filtre-ac:not([hidden]){display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:44px;border:1px solid #cbd8c3;border-radius:8px;background:#e8eddf;color:#284b32;font:600 14px Arial;cursor:pointer;}
+          .mobil-filtre-ac[aria-expanded="false"] + .filtre-panel{display:none;}
+          .liste-duzeni{gap:12px;}
+          .ilanlar{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+          .ilan-bilgi{padding:9px;}
+          .ilan-baslik-satiri{gap:5px;}
+          .ilan-sahip-avatar{width:24px;height:24px;flex-basis:24px;}
+          .ilan-bilgi h3{font-size:13px;}
+          .detay-buton{min-height:40px;display:flex;align-items:center;justify-content:center;}
+          .arama-satiri input{min-width:0;}
+          .sonuclar{min-width:0;}
+          .filtre-icerik form{grid-template-columns:1fr;}
+        }
     </style>
 
     <link rel="stylesheet" href="site-ust.css?v=20261102-1">
@@ -1466,7 +1482,8 @@ $js_metinleri = [
 
         <!-- Sürekli açık filtre bölümü -->
         <aside aria-labelledby="filtre-baslik">
-            <div class="filtre-panel">
+            <button type="button" class="mobil-filtre-ac" aria-expanded="false" aria-controls="mobil-filtre-panel" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16M8 3v6M16 9v6M10 15v6"/></svg><?= guvenli(ceviri("Filtrele", "Filter")) ?></button>
+            <div class="filtre-panel" id="mobil-filtre-panel">
                 <h2 class="filtre-baslik" id="filtre-baslik">
                     <?= guvenli(ceviri("Filtreler", "Filters")) ?>
                 </h2>
@@ -1612,6 +1629,7 @@ $js_metinleri = [
                 </div>
             </div>
         </aside>
+        <script>(()=>{const b=document.querySelector('.mobil-filtre-ac');if(!b)return;b.hidden=false;b.addEventListener('click',()=>b.setAttribute('aria-expanded',String(b.getAttribute('aria-expanded')!=='true')));})();</script>
 
         <section class="sonuclar" aria-labelledby="sonuc-baslik">
             <div class="arama-satiri">
@@ -1711,13 +1729,7 @@ $js_metinleri = [
 
                         $ilan_id = (int)$ilan["id"];
                         $ilan_sahibi = $ilan_sahipleri[(int)($ilan["uye_id"] ?? 0)] ?? null;
-                        $sahip_fotografi = (string)($ilan_sahibi["profil_fotografi"] ?? "");
-                        $sahip_fotografi_var = preg_match(
-                            '~\Auploads/profil-[a-f0-9]{32}\.(?:jpg|png|webp)\z~',
-                            $sahip_fotografi
-                        ) && is_file(__DIR__ . "/" . $sahip_fotografi);
-                        $sahip_adi = trim((string)($ilan_sahibi["ad_soyad"] ?? ""));
-                        preg_match('/^./u', $sahip_adi, $sahip_bas_harfi);
+                        $sahip_fotografi = aris_ilan_avatar($ilan_sahibi["profil_fotografi"] ?? "");
                         $sahip_etiketi = ceviri("İlan sahibi", "Listing owner");
 
                         $hayvan_adi = $ilan["hayvan_adi"]
@@ -1798,14 +1810,8 @@ $js_metinleri = [
 
                             <div class="ilan-bilgi">
                                 <div class="ilan-baslik-satiri">
-                                    <?php if ($sahip_fotografi_var): ?>
-                                        <img class="ilan-sahip-avatar" src="<?= guvenli($sahip_fotografi) ?>"
-                                             alt="<?= guvenli($sahip_etiketi) ?>" width="32" height="32" loading="lazy">
-                                    <?php elseif ($ilan_sahibi): ?>
-                                        <span class="ilan-sahip-avatar" role="img" aria-label="<?= guvenli($sahip_etiketi) ?>">
-                                            <?= guvenli($sahip_bas_harfi[0] ?? "?") ?>
-                                        </span>
-                                    <?php endif; ?>
+                                    <img class="ilan-sahip-avatar" src="<?= guvenli($sahip_fotografi) ?>"
+                                         alt="<?= guvenli($sahip_etiketi) ?>" width="32" height="32" loading="lazy">
                                     <h3>
                                         <a
                                             href="ilan-detay.php?id=<?= $ilan_id ?>"
@@ -1874,7 +1880,10 @@ $js_metinleri = [
                 <?php endif; ?>
             </div>
 
-            <?php if ($toplam_sayfa > 1): ?>
+            <?php if ($sayfa === 1 && $toplam_ilan > $ilan_sayisi): ?>
+  <div class="aris-more-wrap" id="aris-more-list"><a class="aris-more" href="<?= htmlspecialchars('?' . http_build_query(array_merge($_GET, ['sayfa'=>1,'daha'=>min(10000, $ilan_sayisi+10)])) . '#aris-more-list', ENT_QUOTES, 'UTF-8') ?>"><?= (($_SESSION['dil'] ?? 'tr') === 'en' || ($admin_dil ?? '') === 'en') ? 'Load more' : 'Daha Fazla Göster' ?></a></div>
+<?php endif; ?>
+<?php if ($toplam_sayfa > 1): ?>
                 <nav
                     class="sayfalama"
                     aria-label="<?= guvenli(ceviri(

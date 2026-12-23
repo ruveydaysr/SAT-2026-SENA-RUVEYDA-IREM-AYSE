@@ -4,7 +4,8 @@ document.querySelectorAll('input[type="password"][data-sifre-goster]').forEach((
     dugme.className = 'sifre-goster';
     dugme.setAttribute('aria-controls', alan.id);
     const ingilizce = document.documentElement.lang === 'en';
-    const simgeli = alan.dataset.sifreGoster === 'simge';
+    const simgeli = true;
+    alan.dataset.sifreGoster = 'simge';
     if (simgeli) {
         const kapsayici = document.createElement('div');
         kapsayici.className = 'sifre-simgeli';

@@ -65,33 +65,36 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $mesaj = "Geçersiz işlem.";
 
     } else {
-        $yeni_durum = $islem === "onayla"
-            ? "Onaylandı"
-            : "Reddedildi";
-
-        $guncelle = mysqli_prepare(
-            $baglanti,
-            "UPDATE sahiplenme_basvurulari
-             SET durum = ?
-             WHERE id = ? AND durum = 'Bekliyor'"
-        );
-
-        mysqli_stmt_bind_param(
-            $guncelle,
-            "si",
-            $yeni_durum,
-            $id
-        );
-
-        if (mysqli_stmt_execute($guncelle)) {
-            $mesaj = mysqli_stmt_affected_rows($guncelle) > 0
-                ? "Başvuru durumu güncellendi."
-                : "Başvuru bulunamadı veya zaten değerlendirilmiş.";
-        } else {
-            $mesaj = "İşlem sırasında hata oluştu.";
+        require_once __DIR__ . '/../final-ortak.php';
+        try {
+            $baglanti->begin_transaction();
+            $rows = af_rows("SELECT ilan_id FROM sahiplenme_basvurulari WHERE id=?", 'i', $id);
+            if (!$rows) throw new RuntimeException('Başvuru bulunamadı.');
+            $ilanId = (int)$rows[0]['ilan_id'];
+            $ilan = af_rows("SELECT id, uye_id, durum, hayvan_adi FROM ilanlar WHERE id=? FOR UPDATE", 'i', $ilanId)[0] ?? null;
+            $basvuru = af_rows("SELECT uye_id, durum FROM sahiplenme_basvurulari WHERE id=? FOR UPDATE", 'i', $id)[0] ?? null;
+            if (!$ilan || !$basvuru || $basvuru['durum'] !== 'Bekliyor') throw new RuntimeException('Başvuru artık beklemiyor.');
+            if ($islem === 'onayla') {
+                if ($ilan['durum'] !== 'Onaylandı') throw new RuntimeException('İlan aktif değil.');
+                af_q("UPDATE ilanlar SET durum='Sahiplendirildi' WHERE id=?", 'i', $ilanId);
+                af_q("UPDATE sahiplenme_basvurulari SET durum='Onaylandı' WHERE id=?", 'i', $id);
+                $others=af_rows("SELECT DISTINCT uye_id FROM sahiplenme_basvurulari WHERE ilan_id=? AND durum='Bekliyor'",'i',$ilanId);
+                af_q("UPDATE sahiplenme_basvurulari SET durum='Reddedildi' WHERE ilan_id=? AND durum='Bekliyor'", 'i', $ilanId);
+                foreach($others as $other) af_notice($other['uye_id'],$ilanId,'Başvuru reddedildi','Hayvan başka bir başvuru ile sahiplendirildi.');
+                foreach (array_unique([(int)$ilan['uye_id'], (int)$basvuru['uye_id']]) as $recipient) {
+                    if ($recipient > 0) af_q("INSERT INTO aris_sahiplenme_bildirim (uye_id,ilan_id,baslik,mesaj) VALUES (?,?,?,?)", 'iiss', $recipient,$ilanId,'Sahiplendirme tamamlandı',$ilan['hayvan_adi'].' için sahiplenme başvurusu onaylandı.');
+                }
+            } else {
+                af_q("UPDATE sahiplenme_basvurulari SET durum='Reddedildi' WHERE id=?", 'i', $id);
+                af_notice($basvuru['uye_id'],$ilanId,'Başvuru reddedildi','Sahiplenme başvurunuz yönetim tarafından reddedildi.');
+            }
+            $baglanti->commit();
+            $mesaj = 'Başvuru durumu güncellendi.';
+        } catch (Throwable $e) {
+            $baglanti->rollback();
+            error_log($e->getMessage());
+            $mesaj = 'İşlem tamamlanamadı. İlan ve başvuru durumunu kontrol edin.';
         }
-
-        mysqli_stmt_close($guncelle);
     }
 
     $_SESSION["basvuru_bildirimi"] = $mesaj;

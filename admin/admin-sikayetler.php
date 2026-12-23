@@ -2,9 +2,9 @@
 if($_SERVER['REQUEST_METHOD']==='POST'){
  af_check(); $id=filter_input(INPUT_POST,'id',FILTER_VALIDATE_INT); $d=$_POST['status']??''; $note=$_POST['message']??''; $reply=$_POST['reply']??'';
  try {if(!$id || !in_array($d,['İncelendi','Reddedildi'],true)||!is_string($note)||!is_string($reply)||strlen($note)>4000||strlen($reply)>4000)throw new Exception();
- $baglanti->begin_transaction(); $row=af_rows('SELECT id FROM ilan_sikayetleri WHERE id=? FOR UPDATE','i',$id);if(!$row)throw new Exception();
+ $baglanti->begin_transaction(); $row=af_rows('SELECT id,uye_id,ilan_id FROM ilan_sikayetleri WHERE id=? FOR UPDATE','i',$id);if(!$row)throw new Exception();
  af_q('UPDATE ilan_sikayetleri SET durum=?,admin_notu=?,inceleme_tarihi=NOW() WHERE id=?','ssi',$d,trim($note),$id);
- if(trim($reply)!=='')af_q('INSERT INTO aris_sikayet_cevap(sikayet_id,cevap) VALUES(?,?) ON DUPLICATE KEY UPDATE cevap=VALUES(cevap),tarih=NOW()','is',$id,trim($reply));
+ if(trim($reply)!==''){ af_notice($row[0]['uye_id'],$row[0]['ilan_id'],'Şikayet cevabı',trim($reply)); af_q('INSERT INTO aris_sikayet_cevap(sikayet_id,cevap) VALUES(?,?) ON DUPLICATE KEY UPDATE cevap=VALUES(cevap),tarih=NOW()','is',$id,trim($reply)); }
  $owner=af_rows('SELECT i.uye_id,i.id,i.ilan_basligi FROM ilan_sikayetleri s JOIN ilanlar i ON i.id=s.ilan_id WHERE s.id=?','i',$id);
  $public=is_string($_POST['owner_reply']??null)?trim($_POST['owner_reply']):'';
  if(mb_strlen($public)>1000)throw new Exception();

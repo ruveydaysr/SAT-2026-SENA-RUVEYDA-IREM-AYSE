@@ -98,7 +98,7 @@ $toplam_ilan = (int) mysqli_fetch_assoc($sayim_sonucu)["toplam"];
 
 mysqli_stmt_close($sayim);
 
-$sayfa_basi = 10;
+$sayfa_basi = max(10, min(10000, (int)($_GET["daha"] ?? 10)));
 $toplam_sayfa = max(1, (int) ceil($toplam_ilan / $sayfa_basi));
 
 $sayfa = filter_input(INPUT_GET, "sayfa", FILTER_VALIDATE_INT);
@@ -720,7 +720,10 @@ $durum_siniflari = [
 
     </div>
 
-    <?php if ($toplam_sayfa > 1): ?>
+    <?php if ($sayfa === 1 && $toplam_ilan > $sayfa_basi): ?>
+  <div class="aris-more-wrap" id="aris-more-list"><a class="aris-more" href="<?= htmlspecialchars('?' . http_build_query(array_merge($_GET, ['sayfa'=>1,'daha'=>min(10000, $sayfa_basi+10)])) . '#aris-more-list', ENT_QUOTES, 'UTF-8') ?>"><?= (($_SESSION['dil'] ?? 'tr') === 'en' || ($admin_dil ?? '') === 'en') ? 'Load more' : 'Daha Fazla Göster' ?></a></div>
+<?php endif; ?>
+<?php if ($toplam_sayfa > 1): ?>
         <nav
             class="ilan-sayfalama"
             aria-label="<?= admin_h(admin_t('İlan sayfaları')) ?>"
