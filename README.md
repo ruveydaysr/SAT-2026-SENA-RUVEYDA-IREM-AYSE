@@ -7,7 +7,7 @@
 
 ARİS Pati Yuvası, yuva arayan hayvanlar ile hayvan sahiplenmek isteyen kişileri bir araya getirmek amacıyla geliştirilen web tabanlı bir hayvan sahiplendirme platformudur.
 
-![Ana Sayfa](docs/ekran-goruntuleri/ana-sayfa.jpg)
+![Ana Sayfa](ekran-goruntuleri/ana-sayfa.jpg)
 
 ## 🎬 Proje Tanıtım Videosu
 
@@ -53,39 +53,39 @@ https://github.com/user-attachments/assets/d6d43676-08ee-4d41-a37b-cc494f599623
 
 ### İlanlar
 
-![İlanlar](docs/ekran-goruntuleri/ilanlar.jpg)
+![İlanlar](ekran-goruntuleri/ilanlar.jpg)
 
 ### İlan Detayı
 
-![İlan Detayı](docs/ekran-goruntuleri/ilan-detay.jpg)
+![İlan Detayı](ekran-goruntuleri/ilan-detay.jpg)
 
 ### İlan Verme
 
-![İlan Verme](docs/ekran-goruntuleri/ilan-ver.jpg)
+![İlan Verme](ekran-goruntuleri/ilan-ver.jpg)
 
 ### Kullanıcı Profili
 
-![Kullanıcı Profili](docs/ekran-goruntuleri/profil.jpg)
+![Kullanıcı Profili](ekran-goruntuleri/profil.jpg)
 
 ### Mesajlaşma
 
-![Mesajlaşma](docs/ekran-goruntuleri/mesajlar.jpg)
+![Mesajlaşma](ekran-goruntuleri/mesajlar.jpg)
 
 ### Yönetici Genel Bakış
 
-![Genel Bakış](docs/ekran-goruntuleri/admin-genel-bakis.jpg)
+![Genel Bakış](ekran-goruntuleri/admin-genel-bakis.jpg)
 
 ### İlan Yönetimi
 
-![İlan Yönetimi](docs/ekran-goruntuleri/admin-ilan-yonetimi.jpg)
+![İlan Yönetimi](ekran-goruntuleri/admin-ilan-yonetimi.jpg)
 
 ### Sahiplenme Başvuruları
 
-![Başvurular](docs/ekran-goruntuleri/admin-basvuru-yonetimi.jpg)
+![Başvurular](ekran-goruntuleri/admin-basvuru-yonetimi.jpg)
 
 ### Üye Yönetimi
 
-![Üye Yönetimi](docs/ekran-goruntuleri/admin-uye-yonetimi.jpg)
+![Üye Yönetimi](ekran-goruntuleri/admin-uye-yonetimi.jpg)
 
 ## 💻 Kullanılan Teknolojiler
 
