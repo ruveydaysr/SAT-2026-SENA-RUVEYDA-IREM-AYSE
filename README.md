@@ -8,7 +8,9 @@
 ARİS Pati Yuvası, yuva arayan hayvanlar ile hayvan sahiplenmek isteyen kişileri bir araya getirmek amacıyla geliştirilen web tabanlı bir hayvan sahiplendirme platformudur.
 
 ![Ana Sayfa](docs/ekran-goruntuleri/ana-sayfa.jpg)
+## 🎬 Proje Tanıtım Videosu
 
+[▶️ ARİS Pati Yuvası Tanıtım Videosunu İzle](ARIS_Tanitim_Videosu.mp4)
 ## 🎯 Projenin Amacı
 
 - Sahiplendirilmeyi bekleyen hayvanlara yuva bulmak.
@@ -152,6 +154,26 @@ SAT 2026 kapsamında geliştirilen üniversite projesidir.
 
 ---
 
-**ARİS PATİ YUVASI**
+## 👩‍💻 Proje Ekibi
 
-*Satın alma, sahiplen. Her can dostuna bir yuva.*
+Yozgat Bozok Üniversitesi – Bilgisayar Programcılığı
+
+SAT 2026 Final Projesi kapsamında ekip çalışmasıyla geliştirilmiştir.
+
+## 💚 Teşekkür
+
+Projemizin geliştirilmesi sürecinde katkı sağlayan, destek olan ve değerli geri bildirimleriyle bize yol gösteren herkese teşekkür ederiz.
+
+---
+
+<div align="center">
+
+### 🐾 ARİS PATİ YUVASI
+
+**Bir yuva, bir umut, bir ömür dostluk.**
+
+*Satın alma, sahiplen.*
+
+© 2026 ARİS Pati Yuvası – Tüm hakları saklıdır.
+
+</div>
