@@ -10,6 +10,7 @@ ARİS Pati Yuvası, yuva arayan hayvanlar ile hayvan sahiplenmek isteyen kişile
 ![Ana Sayfa](docs/ekran-goruntuleri/ana-sayfa.jpg)
 
 
+
 Uploading ARIS_Tanitim_Videosu_GitHub.mp4…
 
 
